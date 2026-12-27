@@ -54,14 +54,20 @@
   async function loadFile(file) {
     try {
       currentFile = file;
+      window._pdfImagesZip = null;
       pdfBytes = new Uint8Array(await file.arrayBuffer());
       pdfJsDoc = await ProCore.openPDFJS(pdfBytes);
       sizeInfo.textContent = `${pdfJsDoc.numPages} pages · ${ProCore.formatBytes(file.size)}`;
-      previewBody.innerHTML = `<div class="status-msg status-msg--info">ℹ️ ${pdfJsDoc.numPages} page(s) ready. Choose format &amp; DPI and click Convert.</div>`;
+      previewBody.innerHTML = `<div class="status-msg status-msg--info">${pdfJsDoc.numPages} page(s) ready. Choose format &amp; DPI and click Convert.</div>`;
       workspace.style.display = '';
       downloadArea.style.display = 'none';
     } catch (err) {
-      ProCore.toast('Could not load PDF: ' + err.message, 'error');
+      workspace.style.display = '';
+      const msg = err?.name === 'PasswordException'
+        ? 'This PDF is password-protected. Please unlock it first using Unlock PDF.'
+        : 'Could not load PDF: ' + (err?.message || 'Unknown error');
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">${ProCore.escapeHtml(msg)}</div>`;
+      ProCore.toast(msg, 'error');
     }
   }
 
@@ -110,10 +116,11 @@
       downloadArea.style.display = '';
       ProCore.toast(`Converted ${indices.length} page(s) to ${ext.toUpperCase()}!`, 'success');
     } catch (err) {
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">Conversion failed: ${ProCore.escapeHtml(err.message)}</div>`;
       ProCore.toast('Conversion failed: ' + err.message, 'error');
     } finally {
       processBtn.disabled = false;
-      processBtn.textContent = '🖼️ Convert PDF to Images';
+      processBtn.textContent = 'Convert PDF to Images';
     }
   });
 

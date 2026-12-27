@@ -31,9 +31,19 @@
 
   async function loadFiles(fileList) {
     const pdfs = fileList.filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
-    if (!pdfs.length) return;
+    if (!pdfs.length) {
+      ProCore.toast('Please select valid PDF files', 'warning');
+      return;
+    }
     workspace.style.display = '';
-    const { PDFDocument } = await ProCore.loadPDFLib();
+    let PDFDocument;
+    try {
+      ({ PDFDocument } = await ProCore.loadPDFLib());
+    } catch (err) {
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">Could not initialize PDF engine: ${ProCore.escapeHtml(err.message)}</div>`;
+      ProCore.toast('PDF engine failed to load', 'error');
+      return;
+    }
     for (const file of pdfs) {
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());

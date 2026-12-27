@@ -77,6 +77,8 @@
       workspace.style.display = '';
       downloadArea.style.display = 'none';
     } catch (err) {
+      workspace.style.display = '';
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">Could not read PDF: ${ProCore.escapeHtml(err.message)}</div>`;
       ProCore.toast('Could not read PDF: ' + err.message, 'error');
     }
   }
@@ -84,7 +86,7 @@
   processBtn.addEventListener('click', async () => {
     const uPass = userPassEl.value;
     if (!uPass) {
-      previewBody.innerHTML = '<div class="status-msg status-msg--error">❌ Please enter a password to lock this PDF.</div>';
+      previewBody.innerHTML = '<div class="status-msg status-msg--error">Please enter a password to lock this PDF.</div>';
       return;
     }
     if (!pdfBytes) return;
@@ -111,21 +113,27 @@
       const blob = new Blob([encryptedBytes], { type: 'application/pdf' });
       window._protectedPdf = blob;
       previewBody.innerHTML = `
-        <div class="status-msg status-msg--success">✅ PDF is genuinely encrypted with RC4 128-bit password protection! Opening this file in any PDF reader will require your password.</div>
+        <div class="status-msg status-msg--success">PDF is genuinely encrypted with RC4 128-bit password protection! Opening this file in any PDF reader will require your password.</div>
         <div class="pro-stat-grid">
           <div class="pro-stat-box"><div class="pro-stat-box__val">${pageCount}</div><div class="pro-stat-box__lbl">Pages Locked</div></div>
           <div class="pro-stat-box"><div class="pro-stat-box__val">${ProCore.formatBytes(blob.size)}</div><div class="pro-stat-box__lbl">Protected Size</div></div>
-          <div class="pro-stat-box"><div class="pro-stat-box__val">LOCKED 🔒</div><div class="pro-stat-box__lbl">Status</div></div>
+          <div class="pro-stat-box"><div class="pro-stat-box__val">LOCKED</div><div class="pro-stat-box__lbl">Status</div></div>
         </div>`;
       sizeInfo.textContent = `Protected · ${ProCore.formatBytes(blob.size)}`;
       downloadArea.style.display = '';
       ProCore.toast('PDF encrypted successfully!', 'success');
     } catch (err) {
-      previewBody.innerHTML = `<div class="status-msg status-msg--error">❌ Encryption failed: ${ProCore.escapeHtml(err.message)}</div>`;
+      let msg = err?.message || 'Unknown error';
+      if (err?.name === 'AlreadyEncryptedError') {
+        msg = 'This PDF is already encrypted. Unlock it first before adding a new password.';
+      } else if (err?.name === 'PasswordEncodingError') {
+        msg = 'Please use standard ASCII characters (letters, numbers, symbols) for the password.';
+      }
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">Encryption failed: ${ProCore.escapeHtml(msg)}</div>`;
       ProCore.toast('Encryption failed', 'error');
     } finally {
       processBtn.disabled = false;
-      processBtn.textContent = '🔒 Encrypt & Protect PDF';
+      processBtn.textContent = 'Encrypt & Protect PDF';
     }
   });
 

@@ -13,6 +13,7 @@
   const selControls = document.getElementById('selControls');
   const itemScale = document.getElementById('itemScale');
   const itemScaleVal = document.getElementById('itemScaleVal');
+  const statusArea = document.getElementById('statusArea');
 
   let pdfBytes = null;
   let pdfJsDoc = null;
@@ -323,6 +324,7 @@
   }
 
   async function loadFile(file) {
+    if (statusArea) statusArea.innerHTML = '';
     try {
       fileName = ProCore.stripExt(file.name);
       pdfBytes = new Uint8Array(await file.arrayBuffer());
@@ -334,7 +336,11 @@
       await renderCurrentPage();
       ProCore.toast(`Loaded ${pdfJsDoc.numPages} page(s)`, 'success');
     } catch (err) {
-      ProCore.toast('Could not load PDF: ' + err.message, 'error');
+      const msg = err?.name === 'PasswordException'
+        ? 'This PDF is password-protected. Please unlock it first using Unlock PDF.'
+        : 'Could not load PDF: ' + (err?.message || 'Unknown error');
+      if (statusArea) statusArea.innerHTML = `<div class="status-msg status-msg--error" style="margin-top:12px;">${ProCore.escapeHtml(msg)}</div>`;
+      ProCore.toast(msg, 'error');
     }
   }
 
@@ -375,19 +381,22 @@
             opacity: 0.42,
           });
         } else {
-          const pngBytes = await fetch(it.dataUrl).then((r) => r.arrayBuffer());
+          const pngBytes = ProCore.dataUrlToUint8Array(it.dataUrl);
           const img = await doc.embedPng(pngBytes);
           page.drawImage(img, { x, y, width: w, height: h });
         }
       }
       const outBytes = await doc.save();
       ProCore.downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${fileName}-signed.pdf`);
+      if (statusArea) statusArea.innerHTML = `<div class="status-msg status-msg--success" style="margin-top:12px;">Signed PDF saved successfully!</div>`;
       ProCore.toast('Signed PDF downloaded!', 'success');
     } catch (err) {
-      ProCore.toast('Save failed: ' + err.message, 'error');
+      const msg = 'Save failed: ' + (err?.message || 'Unknown error');
+      if (statusArea) statusArea.innerHTML = `<div class="status-msg status-msg--error" style="margin-top:12px;">${ProCore.escapeHtml(msg)}</div>`;
+      ProCore.toast(msg, 'error');
     } finally {
       btn.disabled = false;
-      btn.textContent = '💾 Download Signed PDF';
+      btn.textContent = 'Download Signed PDF';
     }
   });
 

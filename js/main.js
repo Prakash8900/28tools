@@ -5,66 +5,155 @@
 (function () {
   const loadedScripts = new Map();
 
+  function detectAppBase() {
+    try {
+      const current =
+        document.currentScript ||
+        document.querySelector('script[src*="js/main.js"]');
+      if (current && current.src) {
+        return new URL('../', current.src).href;
+      }
+      const p = window.location.pathname;
+      const idx = p.indexOf('/tools/');
+      if (idx !== -1) {
+        return window.location.origin + p.slice(0, idx + 1);
+      }
+      return new URL('./', window.location.href).href;
+    } catch {
+      return '/';
+    }
+  }
+
+  const APP_BASE = detectAppBase();
+
+  function vendorUrl(relPath) {
+    const clean = String(relPath).replace(/^\/?(vendor\/)?/, '');
+    try {
+      return new URL('vendor/' + clean, APP_BASE).href;
+    } catch {
+      return '/vendor/' + clean;
+    }
+  }
+
   function loadScript(src) {
     if (loadedScripts.has(src)) return loadedScripts.get(src);
     const promise = new Promise((resolve, reject) => {
-      const existing = document.querySelector(`script[src="${src}"]`);
+      const existing = Array.from(document.querySelectorAll('script[src]')).find(
+        (el) => el.getAttribute('src') === src || el.src === src
+      );
       if (existing && existing.dataset.loaded === '1') return resolve();
       const s = existing || document.createElement('script');
       s.src = src;
-      s.async = true;
-      s.onload = () => {
+      s.async = false;
+      const onLoad = () => {
         s.dataset.loaded = '1';
+        s.removeEventListener('load', onLoad);
+        s.removeEventListener('error', onError);
         resolve();
       };
-      s.onerror = () => {
+      const onError = () => {
+        s.removeEventListener('load', onLoad);
+        s.removeEventListener('error', onError);
         loadedScripts.delete(src);
+        if (!existing && s.parentNode) s.parentNode.removeChild(s);
         reject(new Error(`Failed to load ${src}`));
       };
+      s.addEventListener('load', onLoad);
+      s.addEventListener('error', onError);
       if (!existing) document.head.appendChild(s);
     });
     loadedScripts.set(src, promise);
     return promise;
   }
 
+  async function loadVendor(relPath, isReady, label) {
+    if (isReady()) return;
+    const clean = String(relPath).replace(/^\/?(vendor\/)?/, '');
+    const candidates = [vendorUrl(clean)];
+    const rootCandidate = '/vendor/' + clean;
+    if (!candidates.includes(rootCandidate)) candidates.push(rootCandidate);
+    if (window.location.pathname.includes('/tools/')) {
+      const relCandidate = '../vendor/' + clean;
+      if (!candidates.includes(relCandidate)) candidates.push(relCandidate);
+    }
+
+    let lastErr = null;
+    for (const url of candidates) {
+      try {
+        await loadScript(url);
+        if (isReady()) return;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error(`${label || relPath} failed to initialize`);
+  }
+
   async function loadPDFLib() {
-    if (window.PDFLib) return window.PDFLib;
-    await loadScript('/vendor/pdf-lib/pdf-lib.min.js');
-    if (!window.PDFLib) throw new Error('PDFLib failed to initialize');
+    await loadVendor('pdf-lib/pdf-lib.min.js', () => Boolean(window.PDFLib), 'PDFLib');
     return window.PDFLib;
   }
 
   async function loadPDFEncrypt() {
     await loadPDFLib();
-    if (window.PDFEncryptLite) return window.PDFEncryptLite;
-    await loadScript('/vendor/pdf-encrypt/pdf-encrypt-lite.umd.js');
-    if (!window.PDFEncryptLite) throw new Error('PDFEncryptLite failed to initialize');
+    await loadVendor(
+      'pdf-encrypt/pdf-encrypt-lite.umd.js',
+      () => Boolean(window.PDFEncryptLite),
+      'PDFEncryptLite'
+    );
     return window.PDFEncryptLite;
   }
 
   async function loadPDFJS() {
-    if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.js';
-      return window.pdfjsLib;
+    await loadVendor('pdfjs/pdf.min.js', () => Boolean(window.pdfjsLib), 'PDF.js');
+    const workerUrl = vendorUrl('pdfjs/pdf.worker.min.js');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+
+    // Preload worker script onto main thread so PDF.js works reliably inside
+    // sandboxed iframes, strict CSP policies, and proxied subpaths without Web Worker errors.
+    if (!window.pdfjsWorker || !window.pdfjsWorker.WorkerMessageHandler) {
+      try {
+        await loadVendor(
+          'pdfjs/pdf.worker.min.js',
+          () => Boolean(window.pdfjsWorker && window.pdfjsWorker.WorkerMessageHandler),
+          'PDF.js Worker'
+        );
+      } catch {
+        // Non-fatal: openPDFJS will fall back to workerSrc or disableWorker mode
+      }
     }
-    await loadScript('/vendor/pdfjs/pdf.min.js');
-    if (!window.pdfjsLib) throw new Error('PDF.js failed to initialize');
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.js';
     return window.pdfjsLib;
   }
 
   async function loadJSZip() {
-    if (window.JSZip) return window.JSZip;
-    await loadScript('/vendor/jszip/jszip.min.js');
-    if (!window.JSZip) throw new Error('JSZip failed to initialize');
+    await loadVendor('jszip/jszip.min.js', () => Boolean(window.JSZip), 'JSZip');
     return window.JSZip;
   }
 
   async function loadJsPDF() {
-    if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
-    await loadScript('/vendor/jspdf/jspdf.umd.min.js');
-    if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('jsPDF failed to initialize');
+    await loadVendor(
+      'jspdf/jspdf.umd.min.js',
+      () => Boolean(window.jspdf && window.jspdf.jsPDF),
+      'jsPDF'
+    );
     return window.jspdf.jsPDF;
+  }
+
+  async function loadQR() {
+    await loadVendor('qrcode/qrcode.js', () => typeof window.qrcode === 'function', 'QRCode');
+    if (window.qrcode.stringToBytesFuncs && window.qrcode.stringToBytesFuncs['UTF-8']) {
+      window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs['UTF-8'];
+    }
+    return window.qrcode;
+  }
+
+  function dataUrlToUint8Array(dataUrl) {
+    const parts = String(dataUrl || '').split(',');
+    const b64 = parts.length > 1 ? parts[1] : parts[0];
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
   }
 
   /**
@@ -136,14 +225,39 @@
   }
 
   /**
-   * Opens a PDF with PDF.js safely (always copies buffer so original isn't detached).
+   * Opens a PDF with PDF.js safely (copies buffer & falls back to main-thread mode if workers are blocked).
    */
   async function openPDFJS(arrayBuffer, password) {
     const pdfjsLib = await loadPDFJS();
-    const copy = arrayBuffer instanceof Uint8Array ? arrayBuffer.slice() : new Uint8Array(arrayBuffer).slice();
-    const params = { data: copy };
+    const baseBytes =
+      arrayBuffer instanceof Uint8Array
+        ? arrayBuffer.slice()
+        : new Uint8Array(arrayBuffer).slice();
+    const hasMainThreadWorker = Boolean(
+      window.pdfjsWorker && window.pdfjsWorker.WorkerMessageHandler
+    );
+    const params = {
+      data: baseBytes.slice(),
+      useWorkerFetch: false,
+      isEvalSupported: false,
+    };
+    if (hasMainThreadWorker) params.disableWorker = true;
     if (password !== undefined && password !== null) params.password = password;
-    return pdfjsLib.getDocument(params).promise;
+
+    try {
+      return await pdfjsLib.getDocument(params).promise;
+    } catch (err) {
+      if (err && err.name === 'PasswordException') throw err;
+      // Retry cleanly on main thread if Web Worker instantiation failed
+      const retryParams = {
+        data: baseBytes.slice(),
+        disableWorker: true,
+        useWorkerFetch: false,
+        isEvalSupported: false,
+      };
+      if (password !== undefined && password !== null) retryParams.password = password;
+      return await pdfjsLib.getDocument(retryParams).promise;
+    }
   }
 
   function escapeHtml(str) {
@@ -309,18 +423,23 @@
     });
     input.addEventListener('change', () => {
       if (input.files && input.files.length) {
-        onFiles(Array.from(input.files));
+        const picked = Array.from(input.files);
+        input.value = '';
+        onFiles(picked);
       }
     });
   }
 
   window.ProCore = {
+    vendorUrl,
     loadScript,
     loadPDFLib,
     loadPDFEncrypt,
     loadPDFJS,
     loadJSZip,
     loadJsPDF,
+    loadQR,
+    dataUrlToUint8Array,
     parsePageRanges,
     renderPageThumb,
     openPDFJS,
@@ -631,7 +750,11 @@ function setupDragDrop(zoneId, fileInputId, onFiles) {
     if (files.length) onFiles(files);
   });
   input.addEventListener('change', () => {
-    if (input.files.length) onFiles(input.files);
+    if (input.files.length) {
+      const picked = Array.from(input.files);
+      input.value = '';
+      onFiles(picked);
+    }
   });
 }
 

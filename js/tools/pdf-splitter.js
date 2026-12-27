@@ -74,6 +74,7 @@
   async function loadFile(file) {
     try {
       currentFile = file;
+      window._splitResult = null;
       pdfBytes = new Uint8Array(await file.arrayBuffer());
       workspace.style.display = '';
       downloadArea.style.display = 'none';
@@ -101,7 +102,12 @@
         });
       });
     } catch (err) {
-      ProCore.toast('Could not load PDF: ' + err.message, 'error');
+      workspace.style.display = '';
+      const msg = err?.name === 'PasswordException'
+        ? 'This PDF is password-protected. Please unlock it first using Unlock PDF.'
+        : 'Could not load PDF: ' + (err?.message || 'Unknown error');
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">${ProCore.escapeHtml(msg)}</div>`;
+      ProCore.toast(msg, 'error');
     }
   }
 
@@ -148,10 +154,11 @@
       downloadBtn.textContent = window._splitResult.name.endsWith('.zip') ? '⬇️ Download ZIP Archive' : '⬇️ Download Split PDF';
       downloadArea.style.display = '';
     } catch (err) {
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">Split failed: ${ProCore.escapeHtml(err.message)}</div>`;
       ProCore.toast('Split failed: ' + err.message, 'error');
     } finally {
       processBtn.disabled = false;
-      processBtn.textContent = '✂️ Split PDF';
+      processBtn.textContent = 'Split PDF';
     }
   });
 

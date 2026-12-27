@@ -93,12 +93,17 @@
       downloadArea.style.display = '';
       ProCore.toast('PDF unlocked!', 'success');
     } catch (e) {
-      const msg = e?.name === 'PasswordException' ? 'Incorrect password. Please double-check and try again.' : e.message;
-      previewBody.innerHTML = `<div class="status-msg status-msg--error">❌ ${ProCore.escapeHtml(msg)}</div>`;
+      let msg = e?.message || 'Unknown error';
+      if (e?.name === 'PasswordException') {
+        msg = e.code === 1
+          ? 'This PDF requires a password. Please enter it above and try again.'
+          : 'Incorrect password. Please double-check and try again.';
+      }
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">${ProCore.escapeHtml(msg)}</div>`;
       ProCore.toast(msg, 'error');
     } finally {
       processBtn.disabled = false;
-      processBtn.textContent = '🔓 Unlock PDF';
+      processBtn.textContent = 'Unlock PDF';
     }
   });
 

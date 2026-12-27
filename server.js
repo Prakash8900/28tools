@@ -11,19 +11,19 @@ app.use(express.json({ limit: '1mb' }));
 
 // Mount local vendor libraries so every tool works fast with zero flaky CDN dependencies
 const vendorMounts = [
-  ['/vendor/pdf-lib', 'node_modules/pdf-lib/dist'],
-  ['/vendor/pdfjs', 'node_modules/pdfjs-dist/build'],
-  ['/vendor/jszip', 'node_modules/jszip/dist'],
-  ['/vendor/jspdf', 'node_modules/jspdf/dist'],
-  ['/vendor/pdf-encrypt', 'node_modules/@pdfsmaller/pdf-encrypt-lite/dist'],
+  ['/vendor/pdf-lib', 'vendor/pdf-lib'],
+  ['/vendor/pdfjs', 'vendor/pdfjs'],
+  ['/vendor/jszip', 'vendor/jszip'],
+  ['/vendor/jspdf', 'vendor/jspdf'],
+  ['/vendor/pdf-encrypt', 'vendor/pdf-encrypt'],
+  ['/vendor/qrcode', 'vendor/qrcode'],
 ];
 
 for (const [mountPath, relDir] of vendorMounts) {
   app.use(
     mountPath,
     express.static(path.join(ROOT_DIR, relDir), {
-      maxAge: '7d',
-      immutable: true,
+      maxAge: '1h',
     })
   );
 }

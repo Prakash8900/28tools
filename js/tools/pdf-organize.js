@@ -32,10 +32,12 @@
     workspace.style.display = '';
     snapshot();
 
+    let failedCount = 0;
+    let firstError = '';
     for (let fIdx = 0; fIdx < pdfs.length; fIdx++) {
       const file = pdfs[fIdx];
       try {
-        ProCore.setProgress(statusArea, ((fIdx) / pdfs.length) * 100, `Loading ${file.name}…`);
+        ProCore.setProgress(statusArea, (fIdx / pdfs.length) * 100, `Loading ${file.name}…`);
         const bytes = new Uint8Array(await file.arrayBuffer());
         const srcId = 's' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         sources.push({ id: srcId, name: file.name, bytes });
@@ -62,12 +64,20 @@
           );
         }
       } catch (err) {
-        ProCore.toast(`Failed to read ${file.name}: ${err.message}`, 'error');
+        failedCount++;
+        firstError = err?.name === 'PasswordException'
+          ? `${file.name} is password-protected. Unlock it first.`
+          : `Failed to read ${file.name}: ${err.message}`;
+        ProCore.toast(firstError, 'error');
       }
     }
-    statusArea.innerHTML = '';
+    statusArea.innerHTML = failedCount
+      ? `<div class="status-msg status-msg--error">${ProCore.escapeHtml(firstError)}</div>`
+      : '';
     renderGrid();
-    ProCore.toast(`Loaded ${pdfs.length} PDF file(s)`, 'success');
+    if (failedCount < pdfs.length) {
+      ProCore.toast(`Loaded ${pdfs.length - failedCount} PDF file(s)`, 'success');
+    }
   }
 
   function renderGrid() {
