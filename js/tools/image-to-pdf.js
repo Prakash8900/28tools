@@ -1,87 +1,146 @@
-﻿(function(){
-  let files=[],loadedImgs=[];
-  const uploadZone=document.getElementById('uploadZone'),fileInput=document.getElementById('fileInput');
-  const workspace=document.getElementById('workspace'),previewBody=document.getElementById('previewBody');
-  const sizeInfo=document.getElementById('sizeInfo'),downloadArea=document.getElementById('downloadArea');
-  const downloadBtn=document.getElementById('downloadBtn'),processBtn=document.getElementById('processBtn');
+/**
+ * image-to-pdf.js — Pro Images to PDF Converter (drag reorder, rotate, margins, fit/A4/Letter)
+ */
+(function () {
+  let items = []; // { file, img, url, rot }
+  let dragIdx = null;
+  const workspace = document.getElementById('workspace');
+  const previewBody = document.getElementById('previewBody');
+  const sizeInfo = document.getElementById('sizeInfo');
+  const downloadArea = document.getElementById('downloadArea');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const processBtn = document.getElementById('processBtn');
+  const fileInput = document.getElementById('fileInput');
+  if (fileInput) fileInput.setAttribute('multiple', '');
 
-  // Update accept for images
-  fileInput.setAttribute('accept','image/*');
-  fileInput.setAttribute('multiple','');
-  uploadZone.querySelector('.upload-zone__icon').textContent='🖼️';
-  uploadZone.querySelector('.upload-zone__title').textContent='Drop images here or click to upload';
-  uploadZone.querySelector('.upload-zone__subtitle').textContent='JPG, PNG, WebP — Multiple images supported';
-  uploadZone.querySelector('.upload-zone__formats').innerHTML='<span class="format-tag">JPG</span><span class="format-tag">PNG</span><span class="format-tag">WebP</span>';
+  document.getElementById('toolControls').innerHTML = `
+    <div class="form-group"><label class="form-label">Page Size</label>
+      <select id="pdfPageSize" class="form-select">
+        <option value="a4">A4 (210 × 297 mm)</option>
+        <option value="letter">US Letter (8.5 × 11 in)</option>
+        <option value="fit">Fit to Image Size</option>
+        <option value="square">Square (210 × 210 mm)</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Orientation</label>
+      <select id="pdfOrient" class="form-select"><option value="auto">Auto per Image</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">Margin <span id="margVal">18pt</span></label><input type="range" class="form-range" id="pdfMargin" min="0" max="60" value="18"></div>
+    <div class="form-group"><label class="form-label">Image Quality <span id="imgQVal">90%</span></label><input type="range" class="form-range" id="pdfImgQ" min="40" max="100" value="90"></div>
+    <button type="button" class="btn btn--ghost btn--sm" id="addMoreImgs" style="width:100%;">➕ Add More Images</button>`;
 
-  document.getElementById('toolControls').innerHTML=`
-  <div class="form-group"><label class="form-label">Page Size</label>
-  <select class="form-select" id="pageSize"><option value="A4">A4 (210×297mm)</option><option value="LETTER">Letter (216×279mm)</option><option value="A3">A3 (297×420mm)</option><option value="FIT">Fit to Image</option></select></div>
-  <div class="form-group"><label class="form-label">Orientation</label>
-  <select class="form-select" id="pageOrient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
-  <div class="form-group"><label class="form-label">Image Quality <span id="iqVal">85%</span></label><input type="range" class="form-range" id="imgQuality" min="10" max="100" value="85"></div>
-  <div id="fileListArea" class="file-list" style="margin-top:12px"></div>`;
+  document.getElementById('pdfMargin').addEventListener('input', (e) => { document.getElementById('margVal').textContent = e.target.value + 'pt'; });
+  document.getElementById('pdfImgQ').addEventListener('input', (e) => { document.getElementById('imgQVal').textContent = e.target.value + '%'; });
+  document.getElementById('addMoreImgs').addEventListener('click', () => fileInput.click());
 
-  document.getElementById('imgQuality').addEventListener('input',e=>document.getElementById('iqVal').textContent=e.target.value+'%');
-
-  function loadFiles(fileList){
-    const newFiles=[...fileList].filter(f=>f.type.startsWith('image/'));
-    files=[...files,...newFiles];
-    Promise.all(files.map(f=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=URL.createObjectURL(f);}))).then(imgs=>{
-      loadedImgs=imgs;
-      document.getElementById('fileListArea').innerHTML=files.map((f,i)=>`<div class="file-item"><span class="file-item__icon">🖼️</span><span class="file-item__name">${f.name}</span><span class="file-item__size">${ToolsApp.formatBytes(f.size)}</span></div>`).join('');
-      previewBody.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px">${loadedImgs.map((img,i)=>`<img src="${URL.createObjectURL(files[i])}" style="width:100%;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--clr-border)" alt="${files[i].name}">`).join('')}</div>`;
-      sizeInfo.textContent=`${files.length} images`;
-      workspace.style.display='';
+  function renderGrid() {
+    sizeInfo.textContent = `${items.length} image(s)`;
+    previewBody.innerHTML = `<div class="pdf-thumb-grid">${items
+      .map(
+        (it, i) => `
+      <div class="pdf-thumb-card" draggable="true" data-idx="${i}">
+        <div class="pdf-thumb-stage"><span class="pdf-thumb-badge">${i + 1}</span><img class="pdf-thumb-img" src="${it.url}" style="transform:rotate(${it.rot}deg);" alt=""></div>
+        <div class="pdf-thumb-label">${ProCore.escapeHtml(it.file.name)}</div>
+        <div class="pdf-thumb-actions">
+          <button type="button" class="pdf-thumb-btn" data-act="rot" data-i="${i}">↻</button>
+          <button type="button" class="pdf-thumb-btn pdf-thumb-btn--danger" data-act="del" data-i="${i}">✕</button>
+        </div>
+      </div>`
+      )
+      .join('')}</div>`;
+    previewBody.querySelectorAll('.pdf-thumb-card').forEach((c) => {
+      const idx = parseInt(c.dataset.idx, 10);
+      c.addEventListener('dragstart', () => { dragIdx = idx; c.classList.add('dragging'); });
+      c.addEventListener('dragend', () => c.classList.remove('dragging'));
+      c.addEventListener('dragover', (e) => e.preventDefault());
+      c.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (dragIdx === null || dragIdx === idx) return;
+        const [m] = items.splice(dragIdx, 1);
+        items.splice(idx, 0, m);
+        dragIdx = null;
+        renderGrid();
+      });
     });
   }
 
-  processBtn.textContent='📄 Convert to PDF';
-  processBtn.addEventListener('click',async()=>{
-    if(!loadedImgs.length) return;
-    processBtn.disabled=true;processBtn.innerHTML='<span class="spinner"></span> Creating PDF…';
-    const script=document.createElement('script');
-    script.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-    script.onload=async()=>{
-      const {jsPDF}=window.jspdf;
-      const pageSize=document.getElementById('pageSize').value;
-      const orient=document.getElementById('pageOrient').value;
-      const quality=parseInt(document.getElementById('imgQuality').value)/100;
-      let doc=null;
-      for(let i=0;i<loadedImgs.length;i++){
-        const img=loadedImgs[i];
-        const canvas=document.createElement('canvas');
-        canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
-        canvas.getContext('2d').drawImage(img,0,0);
-        const dataUrl=canvas.toDataURL('image/jpeg',quality);
-        const iw=img.naturalWidth,ih=img.naturalHeight;
-        let pw,ph;
-        if(pageSize==='FIT'){pw=iw*0.75;ph=ih*0.75;}
-        else if(pageSize==='A4'){pw=orient==='portrait'?595:842;ph=orient==='portrait'?842:595;}
-        else if(pageSize==='LETTER'){pw=orient==='portrait'?612:792;ph=orient==='portrait'?792:612;}
-        else{pw=orient==='portrait'?842:1191;ph=orient==='portrait'?1191:842;}
-        const pdfOrient=pw>ph?'l':'p';
-        if(!doc) doc=new jsPDF({orientation:pdfOrient,unit:'pt',format:pageSize==='FIT'?[pw,ph]:pageSize});
-        else doc.addPage(pageSize==='FIT'?[pw,ph]:pageSize,pdfOrient);
-        // Fit image within page
-        const ratio=Math.min((pw-40)/iw,(ph-40)/ih);
-        const dw=iw*ratio,dh=ih*ratio;
-        const x=(pw-dw)/2,y=(ph-dh)/2;
-        doc.addImage(dataUrl,'JPEG',x,y,dw,dh);
-      }
-      const blob=doc.output('blob');
-      const url=URL.createObjectURL(blob);
-      previewBody.innerHTML=`<div class="status-msg status-msg--success">✅ PDF created with ${loadedImgs.length} page(s).<br><a href="${url}" target="_blank" style="color:var(--clr-primary)">Preview in new tab</a></div>`;
-      sizeInfo.textContent=`PDF | ${ToolsApp.formatBytes(blob.size)}`;
-      window._pdfBlob=blob;
-      downloadArea.style.display='';
-      processBtn.disabled=false;processBtn.innerHTML='📄 Convert to PDF';
-    };
-    document.head.appendChild(script);
+  previewBody.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const i = parseInt(b.dataset.i, 10);
+    if (b.dataset.act === 'rot') items[i].rot = (items[i].rot + 90) % 360;
+    else items.splice(i, 1);
+    renderGrid();
   });
 
-  downloadBtn.addEventListener('click',()=>{ if(window._pdfBlob) ToolsApp.downloadBlob(window._pdfBlob,'images-to-pdf.pdf'); });
-  uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag-over');});
-  uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag-over'));
-  uploadZone.addEventListener('drop',e=>{e.preventDefault();uploadZone.classList.remove('drag-over');loadFiles(e.dataTransfer.files);});
-  fileInput.addEventListener('change',()=>loadFiles(fileInput.files));
+  processBtn.textContent = '📄 Create PDF';
+
+  ProCore.bindUpload('uploadZone', 'fileInput', async (files) => {
+    for (const f of files) {
+      if (!f.type.startsWith('image/')) continue;
+      try {
+        const img = await ProCore.readImageFile(f);
+        items.push({ file: f, img, url: URL.createObjectURL(f), rot: 0 });
+      } catch {}
+    }
+    if (items.length) { workspace.style.display = ''; renderGrid(); }
+  });
+
+  processBtn.addEventListener('click', async () => {
+    if (!items.length) return ProCore.toast('Upload at least one image', 'warning');
+    processBtn.disabled = true;
+    processBtn.innerHTML = '<span class="spinner"></span> Creating PDF…';
+    try {
+      const { PDFDocument } = await ProCore.loadPDFLib();
+      const doc = await PDFDocument.create();
+      const sz = document.getElementById('pdfPageSize').value;
+      const orient = document.getElementById('pdfOrient').value;
+      const margin = parseInt(document.getElementById('pdfMargin').value, 10) || 0;
+      const q = parseInt(document.getElementById('pdfImgQ').value, 10) / 100;
+
+      for (const it of items) {
+        const rotated = it.rot === 90 || it.rot === 270;
+        const iw = rotated ? it.img.height : it.img.width;
+        const ih = rotated ? it.img.width : it.img.height;
+        const c = document.createElement('canvas');
+        c.width = iw; c.height = ih;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, iw, ih);
+        ctx.translate(iw / 2, ih / 2);
+        ctx.rotate((it.rot * Math.PI) / 180);
+        ctx.drawImage(it.img, -it.img.width / 2, -it.img.height / 2);
+        const jpgBytes = await (await ProCore.canvasToBlob(c, 'image/jpeg', q)).arrayBuffer();
+        const emb = await doc.embedJpg(jpgBytes);
+
+        let pw, ph;
+        if (sz === 'fit') { pw = iw + margin * 2; ph = ih + margin * 2; }
+        else {
+          const base = sz === 'letter' ? [612, 792] : sz === 'square' ? [595.28, 595.28] : [595.28, 841.89];
+          const isLand = orient === 'landscape' || (orient === 'auto' && iw > ih);
+          pw = isLand ? Math.max(base[0], base[1]) : Math.min(base[0], base[1]);
+          ph = isLand ? Math.min(base[0], base[1]) : Math.max(base[0], base[1]);
+        }
+        const availW = Math.max(10, pw - margin * 2);
+        const availH = Math.max(10, ph - margin * 2);
+        const scale = Math.min(availW / iw, availH / ih);
+        const dw = iw * scale, dh = ih * scale;
+        const page = doc.addPage([pw, ph]);
+        page.drawImage(emb, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+      }
+      const bytes = await doc.save();
+      window._imgPdf = new Blob([bytes], { type: 'application/pdf' });
+      sizeInfo.textContent = `${items.length} pages · ${ProCore.formatBytes(window._imgPdf.size)}`;
+      downloadArea.style.display = '';
+      ProCore.toast('PDF created!', 'success');
+    } catch (err) {
+      ProCore.toast(err.message, 'error');
+    } finally {
+      processBtn.disabled = false;
+      processBtn.textContent = '📄 Create PDF';
+    }
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (window._imgPdf) ProCore.downloadBlob(window._imgPdf, 'images.pdf');
+  });
 })();

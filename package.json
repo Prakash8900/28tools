@@ -1,0 +1,24 @@
+{
+  "name": "28tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free browser-based image and PDF tools",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"console.log('Static site ready to serve')\"",
+    "lint": "node --check server.js"
+  },
+  "dependencies": {
+    "@pdfsmaller/pdf-encrypt-lite": "^1.2.0",
+    "exifr": "^7.1.3",
+    "express": "^4.21.2",
+    "jspdf": "^4.2.1",
+    "jszip": "^3.10.2",
+    "marked": "^18.4.4",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "3.11.174",
+    "qrcode": "^1.5.4"
+  }
+}

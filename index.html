@@ -72,6 +72,7 @@
         <a href="index.html" class="nav__link active" role="menuitem">🏠 Home</a>
         <a href="#image-tools" class="nav__link" role="menuitem">🖼️ Image Tools</a>
         <a href="#pdf-tools" class="nav__link" role="menuitem">📄 PDF Tools</a>
+        <a href="#pro-tools" class="nav__link" role="menuitem">⚡ Pro Studio</a>
         <a href="about.html" class="nav__link" role="menuitem">ℹ️ About</a>
       </div>
 
@@ -89,6 +90,7 @@
   <!-- Mobile Drawer -->
   <div class="nav__drawer" id="navDrawer" role="menu" aria-label="Mobile navigation">
     <a href="index.html" class="nav__drawer-link" role="menuitem">🏠 Home</a>
+    <a href="#pro-tools" class="nav__drawer-link" role="menuitem">⚡ Pro Studio</a>
     <a href="#image-tools" class="nav__drawer-link" role="menuitem">🖼️ Image Tools</a>
     <a href="#pdf-tools" class="nav__drawer-link" role="menuitem">📄 PDF Tools</a>
     <a href="about.html" class="nav__drawer-link" role="menuitem">ℹ️ About</a>
@@ -101,39 +103,40 @@
     <div class="hero__blob hero__blob--3" aria-hidden="true"></div>
 
     <div class="container" style="position:relative;z-index:1;">
-      <div class="hero__badge">✨ 42 Free Tools — No Signup Required</div>
+      <div class="hero__badge">⚡ 52 Free Pro Tools — Zero Ads, Zero Signup</div>
 
       <h1 class="hero__title">
-        Powerful Image &amp; PDF Tools<br>
+        Pro Image &amp; PDF Studio<br>
         <span class="gradient-text">Right in Your Browser</span>
       </h1>
 
       <p class="hero__subtitle">
-        Compress, convert, resize, merge, split and edit images &amp; PDFs — 100% free, 100% private.
-        Your files never leave your device.
+        Remove backgrounds, organize &amp; sign PDFs, encrypt with RC4-128, redact, upscale, beautify screenshots,
+        generate QR codes &amp; more — 100% free, blazingly fast, 100% private.
       </p>
 
       <!-- Search -->
       <div class="search-wrapper" role="search">
         <span class="search-wrapper__icon" aria-hidden="true">🔍</span>
-        <input type="search" id="toolSearch" class="search-input" placeholder="Search 42 tools…"
+        <input type="search" id="toolSearch" class="search-input" placeholder="Search 52 tools… (press /)"
           aria-label="Search tools" autocomplete="off">
         <button class="search-clear" id="searchClear" aria-label="Clear search" title="Clear">✕</button>
       </div>
 
       <!-- Filter Chips -->
       <div class="filter-chips" role="group" aria-label="Filter by category">
-        <button class="chip active" data-filter="all">All Tools (42)</button>
-        <button class="chip chip--img" data-filter="image">🖼️ Image Tools (21)</button>
-        <button class="chip chip--pdf" data-filter="pdf">📄 PDF Tools (21)</button>
+        <button class="chip active" data-filter="all">All Tools (52)</button>
+        <button class="chip chip--pro" data-filter="pro">⚡ Pro Studio (10)</button>
+        <button class="chip chip--img" data-filter="image">🖼️ Image Tools (24)</button>
+        <button class="chip chip--pdf" data-filter="pdf">📄 PDF Tools (27)</button>
       </div>
 
       <!-- Stats -->
       <div class="stats-bar" aria-label="Site statistics">
-        <div class="stat"><span class="stat__value">42</span> Free Tools</div>
-        <div class="stat"><span class="stat__value">100%</span> Browser-Based</div>
-        <div class="stat"><span class="stat__value">0</span> Uploads to Servers</div>
-        <div class="stat"><span class="stat__value">∞</span> Files Processed</div>
+        <div class="stat"><span class="stat__value">52</span> Free Pro Tools</div>
+        <div class="stat"><span class="stat__value">100%</span> Local &amp; Fast</div>
+        <div class="stat"><span class="stat__value">0</span> Ads / Uploads</div>
+        <div class="stat"><span class="stat__value">∞</span> Unlimited Use</div>
       </div>
     </div>
   </header>
@@ -141,22 +144,101 @@
   <!-- ===== MAIN CONTENT ===== -->
   <main id="main-content">
 
-    <!-- ===== AD BANNER 728x90 (Leaderboard) ===== -->
-    <div class="ad-banner-wrap ad-banner-wrap--leaderboard" aria-label="Advertisement" role="complementary">
-      <div class="ad-label">Advertisement</div>
-      <div class="ad-slot ad-slot--728">
-        <script>
-          atOptions = {
-            'key' : '62e8260ad2b87bfd6a49f118bdd20c20',
-            'format' : 'iframe',
-            'height' : 90,
-            'width' : 728,
-            'params' : {}
-          };
-        </script>
-        <script src="https://www.highrevenueformat.com/62e8260ad2b87bfd6a49f118bdd20c20/invoke.js"></script>
+    <!-- ===== PRO STUDIO TOOLS SECTION ===== -->
+    <section class="section" id="pro-tools" aria-labelledby="pro-heading" style="padding-bottom:12px;">
+      <div class="container">
+        <div class="section-heading reveal visible">
+          <div class="section-heading__icon section-heading__icon--pro" aria-hidden="true">⚡</div>
+          <div class="section-heading__text">
+            <h2 id="pro-heading">New Pro Studio Tools</h2>
+            <p>10 flagship browser-based tools built like iLovePDF, Remove.bg &amp; Shots — completely free, instant &amp; ad-free</p>
+          </div>
+        </div>
+        <div class="section-divider section-divider--pro" aria-hidden="true"></div>
+
+        <div class="tools-grid" id="proSection" role="list">
+          <a href="tools/background-remover.html" class="tool-card tool-card--pro reveal visible" data-category="image" data-pro="true" data-keywords="bg remove background remover cutout transparent erase magic wand chroma green screen" role="listitem">
+            <span class="tool-card__badge badge--new">New · Pro</span>
+            <div class="tool-card__icon" style="font-size:1.5rem;">🪄</div>
+            <h3 class="tool-card__title">Background Remover</h3>
+            <p class="tool-card__desc">Auto cutout, magic wand, chroma key, erase/restore brush, edge feathering &amp; custom backgrounds.</p>
+            <div class="tool-card__arrow"><span>→</span></div>
+          </a>
+
+          <a href="tools/pdf-organize.html" class="tool-card tool-card--pro reveal visible" data-category="pdf" data-pro="true" data-keywords="ilovepdf organize arrange reorder rotate duplicate delete blank extract studio" role="listitem">
+            <span class="tool-card__badge badge--new">New · Pro</span>
+            <div class="tool-card__icon" style="font-size:1.5rem;">🗂️</div>
+            <h3 class="tool-card__title">Organize PDF Studio</h3>
+            <p class="tool-card__desc">Visual drag-and-drop page grid: reorder, rotate, duplicate, delete, merge &amp; extract selected pages.</p>
+            <div class="tool-card__arrow"><span>→</span></div>
+          </a>
+
+          <a href="tools/pdf-sign.html" class="tool-card tool-card--pro reveal visible" data-category="pdf" data-pro="true" data-keywords="sign signature annotate stamp date highlight text approve pdf" role="listitem">
+            <span class="tool-card__badge badge--new">New · Pro</span>
+            <div class="tool-card__icon" style="font-size:1.5rem;">✍️</div>
+            <h3 class="tool-card__title">Sign &amp; Annotate PDF</h3>
+            <p class="tool-card__desc">Draw, type, or upload your signature (auto white-BG removal), add dates, checkmarks, text &amp; highlights.</p>
+            <div class="tool-card__arrow"><span>→</span></div>
+          </a>
+
+          <a href="tools/pdf-crop.html" class="tool-card tool-card--pro reveal visible" data-category="pdf" data-pro="true" data-keywords="crop trim white margin border pdf page" role="listitem">
+            <span class="tool-card__badge badge--new">New · Pro</span>
+            <div class="tool-card__icon" style="font-size:1.5rem;">✂️</div>
+            <h3 class="tool-card__title">Crop PDF Margins</h3>
+            <p class="tool-card__desc">Visually trim PDF borders or auto-detect and remove blank white margins across all or selected pages.</p>
+            <div class="tool-card__arrow"><span>→</span></div>
+          </a>
+
+          <a href="tools/pdf-redact.html" class="tool-card tool-card--pro reveal visible" data-category="pdf" data-pro="true" data-keywords="redact blackout hide censor sensitive privacy secure flatten pdf" role="listitem">
+            <span class="tool-card__badge badge--new">New · Pro</span>
+            <div class="tool-card__icon" style="font-size:1.5rem;">🕵️</div>
+            <h3 class="tool-card__title">Redact PDF</h3>
+            <p class="tool-card__desc">Draw permanent blackout boxes and flatten pages so sensitive text is permanently destroyed.</p>
+            <div class="tool-card__arrow"><span>→</span></div>
+          </a>
+
+          <a href="tools/pdf-to-word.html" class="tool-card tool-card--pro reveal visible" data-category="pdf" data-pro="true" data-keywords="pdf to word doc docx html markdown convert edit" role="listitem">
+            <span class="tool-card__badge badge--new">New · Pro</span>
+            <div class="tool-card__icon" style="font-size:1.5rem;">📝</div>
+            <h3 class="tool-card__title">PDF to Word / HTML / MD</h3>
+            <p class="tool-card__desc">Convert PDFs into editable Word (.doc), HTML, Markdown, or TXT with smart heading detection.</p>
+            <div class="tool-card__arrow"><span>→</span></div>
+          </a>
+
+          <a href="tools/markdown-to-pdf.html" class="tool-card tool-card--pro reveal visible" data-category="pdf" data-pro="true" data-keywords="markdown text md to pdf editor themes print export" role="listitem">
+            <span class="tool-card__badge badge--new">New · Pro</span>
+            <div class="tool-card__icon" style="font-size:1.5rem;">📑</div>
+            <h3 class="tool-card__title">Markdown to PDF Studio</h3>
+            <p class="tool-card__desc">Live split Markdown editor with modern/classic/dark themes and clean PDF or HTML export.</p>
+            <div class="tool-card__arrow"><span>→</span></div>
+          </a>
+
+          <a href="tools/qr-generator.html" class="tool-card tool-card--pro reveal visible" data-category="image" data-pro="true" data-keywords="qr code generator wifi vcard svg png logo custom" role="listitem">
+            <span class="tool-card__badge badge--new">New · Pro</span>
+            <div class="tool-card__icon" style="font-size:1.5rem;">📱</div>
+            <h3 class="tool-card__title">QR Code Generator Pro</h3>
+            <p class="tool-card__desc">Create custom QR codes for URL, WiFi, vCard, Email &amp; Phone with colors, center logo, PNG &amp; SVG.</p>
+            <div class="tool-card__arrow"><span>→</span></div>
+          </a>
+
+          <a href="tools/image-mockup.html" class="tool-card tool-card--pro reveal visible" data-category="image" data-pro="true" data-keywords="screenshot beautifier mockup frame gradient macos social card og" role="listitem">
+            <span class="tool-card__badge badge--new">New · Pro</span>
+            <div class="tool-card__icon" style="font-size:1.5rem;">🖥️</div>
+            <h3 class="tool-card__title">Screenshot Beautifier</h3>
+            <p class="tool-card__desc">Add studio gradients, macOS window frames, rounded corners &amp; drop shadows for stunning visuals.</p>
+            <div class="tool-card__arrow"><span>→</span></div>
+          </a>
+
+          <a href="tools/image-enhancer.html" class="tool-card tool-card--pro reveal visible" data-category="image" data-pro="true" data-keywords="upscale enhancer sharpen hd 2x 4x auto contrast vibrance improve quality" role="listitem">
+            <span class="tool-card__badge badge--new">New · Pro</span>
+            <div class="tool-card__icon" style="font-size:1.5rem;">✨</div>
+            <h3 class="tool-card__title">Image Upscaler &amp; Enhancer</h3>
+            <p class="tool-card__desc">Enlarge photos up to 4× with auto-levels, unsharp mask, vibrance &amp; interactive before/after slider.</p>
+            <div class="tool-card__arrow"><span>→</span></div>
+          </a>
+        </div>
       </div>
-    </div>
+    </section>
 
     <!-- ===== IMAGE TOOLS SECTION ===== -->
     <section class="section" id="image-tools" aria-labelledby="img-heading">
@@ -711,22 +793,7 @@
       </div>
     </section>
 
-    <!-- ===== AD BANNER 300x250 (Medium Rectangle) ===== -->
-    <div class="ad-banner-wrap ad-banner-wrap--rect" aria-label="Advertisement" role="complementary">
-      <div class="ad-label">Advertisement</div>
-      <div class="ad-slot ad-slot--300">
-        <script>
-          atOptions = {
-            'key' : 'd43519a99acdb54ea862896eccd220a1',
-            'format' : 'iframe',
-            'height' : 250,
-            'width' : 300,
-            'params' : {}
-          };
-        </script>
-        <script src="https://www.highrevenueformat.com/d43519a99acdb54ea862896eccd220a1/invoke.js"></script>
-      </div>
-    </div>
+    
 
     <!-- ===== PDF TOOLS SECTION ===== -->
     <section class="section" id="pdf-tools" aria-labelledby="pdf-heading" style="padding-top:0;">

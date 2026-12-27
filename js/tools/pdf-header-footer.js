@@ -1,151 +1,87 @@
-﻿(function () {
-  'use strict';
-  let pdfBytes = null, origFile = null, resultBytes = null;
-  const uploadZone  = document.getElementById('uploadZone');
-  const fileInput   = document.getElementById('fileInput');
-  const workspace   = document.getElementById('workspace');
+/**
+ * pdf-header-footer.js — Pro PDF Header & Footer (local pdf-lib, tokens, divider line)
+ */
+(function () {
+  let pdfBytes = null, currentFile = null;
+  const workspace = document.getElementById('workspace');
   const previewBody = document.getElementById('previewBody');
+  const sizeInfo = document.getElementById('sizeInfo');
   const downloadArea = document.getElementById('downloadArea');
-  const downloadBtn  = document.getElementById('downloadBtn');
-  const processBtn   = document.getElementById('processBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const processBtn = document.getElementById('processBtn');
 
   document.getElementById('toolControls').innerHTML = `
-    <div class="form-group">
-      <label class="form-label">Header Text <span style="font-size:.8rem;opacity:.7">(leave blank to skip)</span></label>
-      <input type="text" class="form-input" id="headerText" placeholder="e.g. CONFIDENTIAL or My Document" style="width:100%">
+    <div class="form-group"><label class="form-label">Header Text <span>({page}, {total}, {date})</span></label><input type="text" class="form-input" id="headerText" placeholder="e.g. CONFIDENTIAL — {date}"></div>
+    <div class="form-group"><label class="form-label">Header Alignment</label><select id="headerAlign" class="form-select"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></div>
+    <div class="form-group"><label class="form-label">Footer Text <span>({page}, {total}, {date})</span></label><input type="text" class="form-input" id="footerText" value="Page {page} of {total}"></div>
+    <div class="form-group"><label class="form-label">Footer Alignment</label><select id="footerAlign" class="form-select"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="form-group"><label class="form-label">Font Size</label><input type="number" class="form-input" id="hfSize" value="10" min="7" max="22"></div>
+      <div class="form-group"><label class="form-label">Color</label><input type="color" id="hfColor" value="#475569" style="width:100%;height:38px;border:none;border-radius:8px;"></div>
     </div>
-    <div class="form-group">
-      <label class="form-label">Header Alignment</label>
-      <select class="form-select" id="headerAlign">
-        <option value="center">Center</option>
-        <option value="left">Left</option>
-        <option value="right">Right</option>
-      </select>
-    </div>
-    <div class="form-group" style="border-top:1px solid var(--clr-border);padding-top:12px;margin-top:4px">
-      <label class="form-label">Footer Text <span style="font-size:.8rem;opacity:.7">({page} = page num, {total} = total)</span></label>
-      <input type="text" class="form-input" id="footerText" placeholder="e.g. Page {page} of {total}" style="width:100%">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Footer Alignment</label>
-      <select class="form-select" id="footerAlign">
-        <option value="center">Center</option>
-        <option value="left">Left</option>
-        <option value="right">Right</option>
-      </select>
-    </div>
-    <div class="form-group" style="border-top:1px solid var(--clr-border);padding-top:12px;margin-top:4px">
-      <label class="form-label">Font Size (pt)</label>
-      <input type="number" class="form-input" id="fontSize" value="10" min="6" max="36" style="width:90px">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Margin from Edge (pt)</label>
-      <input type="number" class="form-input" id="margin" value="20" min="8" max="100" style="width:90px">
-    </div>`;
+    <div class="form-group"><label class="toggle-switch"><input type="checkbox" id="hfLine"><div class="toggle-track"></div><span class="toggle-label">Add Subtle Divider Line</span></label></div>`;
 
-  async function addHeaderFooter() {
+  processBtn.textContent = '📋 Apply Header & Footer';
+
+  ProCore.bindUpload('uploadZone', 'fileInput', async (files) => {
+    currentFile = files[0];
+    pdfBytes = new Uint8Array(await currentFile.arrayBuffer());
+    sizeInfo.textContent = ProCore.formatBytes(currentFile.size);
+    previewBody.innerHTML = `<div class="status-msg status-msg--info">ℹ️ Ready to stamp header/footer on <strong>${ProCore.escapeHtml(currentFile.name)}</strong></div>`;
+    workspace.style.display = '';
+    downloadArea.style.display = 'none';
+  });
+
+  processBtn.addEventListener('click', async () => {
     if (!pdfBytes) return;
-    if (typeof PDFLib === 'undefined') { ToolsApp.showStatus('statusArea', 'error', 'PDF library not loaded yet. Please wait.'); return; }
-
-    const headerText = document.getElementById('headerText').value.trim();
-    const footerText = document.getElementById('footerText').value.trim();
-    if (!headerText && !footerText) {
-      ToolsApp.showStatus('statusArea', 'error', 'Please enter at least a header or footer text.'); return;
-    }
-
-    ToolsApp.showStatus('statusArea', 'info', 'Processing…');
     processBtn.disabled = true;
-
     try {
-      const { PDFDocument, rgb, StandardFonts } = PDFLib;
-      const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-      const font   = await pdfDoc.embedFont(StandardFonts.Helvetica);
-      const pages  = pdfDoc.getPages();
-      const total  = pages.length;
-      const fontSize = parseInt(document.getElementById('fontSize').value) || 10;
-      const margin   = parseInt(document.getElementById('margin').value) || 20;
-      const headerAlign = document.getElementById('headerAlign').value;
-      const footerAlign = document.getElementById('footerAlign').value;
+      const { PDFDocument, StandardFonts, rgb } = await ProCore.loadPDFLib();
+      const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      const font = await doc.embedFont(StandardFonts.Helvetica);
+      const pages = doc.getPages();
+      const hTpl = document.getElementById('headerText').value;
+      const fTpl = document.getElementById('footerText').value;
+      const hAlign = document.getElementById('headerAlign').value;
+      const fAlign = document.getElementById('footerAlign').value;
+      const size = parseInt(document.getElementById('hfSize').value, 10) || 10;
+      const c = ProCore.hexToRgb(document.getElementById('hfColor').value);
+      const drawLine = document.getElementById('hfLine').checked;
+      const today = new Date().toLocaleDateString();
+      const col = rgb(c.r / 255, c.g / 255, c.b / 255);
 
-      const color = rgb(0.2, 0.2, 0.2);
-
-      function resolveText(tmpl, pageNum) {
-        return tmpl.replace('{page}', pageNum).replace('{total}', total);
-      }
-
-      function getX(text, pageWidth, align) {
-        const tw = font.widthOfTextAtSize(text, fontSize);
-        if (align === 'left')  return margin;
-        if (align === 'right') return pageWidth - tw - margin;
-        return (pageWidth - tw) / 2;
-      }
-
-      pages.forEach((page, i) => {
-        const { width, height } = page.getSize();
-        const pageNum = i + 1;
-
-        if (headerText) {
-          const resolved = resolveText(headerText, pageNum);
-          page.drawText(resolved, {
-            x: getX(resolved, width, headerAlign),
-            y: height - margin - fontSize,
-            size: fontSize, font, color
-          });
+      pages.forEach((p, idx) => {
+        const { width, height } = p.getSize();
+        const sub = (t) => t.replace(/\{page\}/g, idx + 1).replace(/\{total\}/g, pages.length).replace(/\{date\}/g, today);
+        const calcX = (txt, al) => {
+          const w = font.widthOfTextAtSize(txt, size);
+          return al === 'left' ? 32 : al === 'right' ? width - w - 32 : (width - w) / 2;
+        };
+        if (hTpl) {
+          const ht = sub(hTpl);
+          p.drawText(ht, { x: calcX(ht, hAlign), y: height - 26, size, font, color: col });
+          if (drawLine) p.drawLine({ start: { x: 32, y: height - 34 }, end: { x: width - 32, y: height - 34 }, thickness: 0.5, color: col, opacity: 0.45 });
         }
-        if (footerText) {
-          const resolved = resolveText(footerText, pageNum);
-          page.drawText(resolved, {
-            x: getX(resolved, width, footerAlign),
-            y: margin,
-            size: fontSize, font, color
-          });
+        if (fTpl) {
+          const ft = sub(fTpl);
+          p.drawText(ft, { x: calcX(ft, fAlign), y: 18, size, font, color: col });
+          if (drawLine) p.drawLine({ start: { x: 32, y: 32 }, end: { x: width - 32, y: 32 }, thickness: 0.5, color: col, opacity: 0.45 });
         }
       });
 
-      resultBytes = await pdfDoc.save();
-      ToolsApp.showStatus('statusArea', 'success', `Header/Footer added to all ${total} pages!`);
+      const bytes = await doc.save();
+      window._hfPdf = new Blob([bytes], { type: 'application/pdf' });
+      previewBody.innerHTML = `<div class="status-msg status-msg--success">✅ Header &amp; footer applied to ${pages.length} page(s)!</div>`;
       downloadArea.style.display = '';
-    } catch (e) {
-      ToolsApp.showStatus('statusArea', 'error', 'Error: ' + e.message);
-    }
-    processBtn.disabled = false;
-  }
-
-  processBtn.addEventListener('click', addHeaderFooter);
-
-  downloadBtn.addEventListener('click', () => {
-    if (resultBytes) {
-      const blob = new Blob([resultBytes], { type: 'application/pdf' });
-      const base = origFile ? origFile.name.replace(/\.pdf$/i, '') : 'document';
-      ToolsApp.downloadBlob(blob, `${base}-with-header-footer.pdf`);
+      ProCore.toast('Header & footer added!', 'success');
+    } catch (err) {
+      ProCore.toast(err.message, 'error');
+    } finally {
+      processBtn.disabled = false;
     }
   });
 
-  function loadFile(file) {
-    if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) {
-      ToolsApp.showStatus('statusArea', 'error', 'Please upload a PDF file.'); return;
-    }
-    if (file.size > 50 * 1024 * 1024) { ToolsApp.showStatus('statusArea', 'error', 'File too large. Max 50MB.'); return; }
-    origFile = file;
-    const reader = new FileReader();
-    reader.onload = async e => {
-      pdfBytes = new Uint8Array(e.target.result);
-      previewBody.innerHTML = `
-        <div style="display:grid;gap:8px">
-          <div class="info-row"><span>File:</span><strong>${file.name}</strong></div>
-          <div class="info-row"><span>Size:</span><strong>${ToolsApp.formatBytes(file.size)}</strong></div>
-        </div>`;
-      workspace.style.display = '';
-      downloadArea.style.display = 'none';
-      resultBytes = null;
-      ToolsApp.showStatus('statusArea', 'success', 'PDF loaded. Enter header/footer text and click Add.');
-    };
-    reader.readAsArrayBuffer(file);
-  }
-
-  uploadZone.addEventListener('click', () => fileInput.click());
-  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
-  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
-  uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('drag-over'); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
-  fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
+  downloadBtn.addEventListener('click', () => {
+    if (window._hfPdf) ProCore.downloadBlob(window._hfPdf, `${ProCore.stripExt(currentFile?.name || 'file')}-hf.pdf`);
+  });
 })();

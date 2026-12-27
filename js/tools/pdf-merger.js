@@ -1,78 +1,157 @@
-﻿(function(){
-  let files=[];
-  const uploadZone=document.getElementById('uploadZone'),fileInput=document.getElementById('fileInput');
-  const workspace=document.getElementById('workspace'),previewBody=document.getElementById('previewBody');
-  const sizeInfo=document.getElementById('sizeInfo'),downloadArea=document.getElementById('downloadArea');
-  const downloadBtn=document.getElementById('downloadBtn'),processBtn=document.getElementById('processBtn');
+/**
+ * pdf-merger.js — Pro PDF Merger with page counts, per-file range,
+ * drag-and-drop reorder, thumbnails, sort A-Z / reverse, and local pdf-lib.
+ */
+(function () {
+  let files = []; // { file, bytes, pageCount, thumb, range }
+  let dragIdx = null;
+  const fileInput = document.getElementById('fileInput');
+  const workspace = document.getElementById('workspace');
+  const previewBody = document.getElementById('previewBody');
+  const sizeInfo = document.getElementById('sizeInfo');
+  const downloadArea = document.getElementById('downloadArea');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const processBtn = document.getElementById('processBtn');
 
-  fileInput.setAttribute('multiple','');
-  document.getElementById('toolControls').innerHTML=`
-  <p class="text-muted" style="font-size:.9rem;margin-bottom:12px">Add multiple PDFs below. Drag to reorder them before merging.</p>
-  <div id="fileListArea" class="file-list"></div>`;
+  fileInput.setAttribute('multiple', '');
+  document.getElementById('toolControls').innerHTML = `
+    <div class="pro-toolbar">
+      <button type="button" class="btn btn--ghost btn--sm" id="addMoreMerge">➕ Add PDFs</button>
+      <button type="button" class="btn btn--ghost btn--sm" id="sortAZ">A→Z</button>
+      <button type="button" class="btn btn--ghost btn--sm" id="reverseMerge">⇄ Reverse</button>
+      <button type="button" class="btn btn--ghost btn--sm" id="clearMerge">🗑 Clear</button>
+    </div>
+    <p class="text-muted" style="font-size:.82rem;margin-bottom:8px;">Drag to reorder files. Optional page range per file (e.g. <code>1-3, 5, odd</code>).</p>
+    <div id="fileListArea" class="file-list"></div>`;
 
-  function loadFiles(fileList){
-    const pdfs=[...fileList].filter(f=>f.type==='application/pdf'||f.name.endsWith('.pdf'));
-    files=[...files,...pdfs];
+  document.getElementById('addMoreMerge').addEventListener('click', () => fileInput.click());
+  document.getElementById('sortAZ').addEventListener('click', () => { files.sort((a, b) => a.file.name.localeCompare(b.file.name)); renderList(); });
+  document.getElementById('reverseMerge').addEventListener('click', () => { files.reverse(); renderList(); });
+  document.getElementById('clearMerge').addEventListener('click', () => { files = []; renderList(); });
+
+  async function loadFiles(fileList) {
+    const pdfs = fileList.filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+    if (!pdfs.length) return;
+    workspace.style.display = '';
+    const { PDFDocument } = await ProCore.loadPDFLib();
+    for (const file of pdfs) {
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        let thumb = '';
+        try {
+          const jsDoc = await ProCore.openPDFJS(bytes);
+          thumb = (await ProCore.renderPageThumb(jsDoc, 1, 90)).dataUrl;
+        } catch {}
+        files.push({ file, bytes, pageCount: doc.getPageCount(), thumb, range: '' });
+      } catch (err) {
+        ProCore.toast(`Skipped ${file.name}: ${err.message}`, 'error');
+      }
+    }
     renderList();
-    workspace.style.display='';
-    sizeInfo.textContent=`${files.length} PDF files`;
-    previewBody.innerHTML=`<div class="status-msg status-msg--info">ℹ️ ${files.length} PDF file(s) ready to merge</div>`;
   }
 
-  function renderList(){
-    document.getElementById('fileListArea').innerHTML=files.map((f,i)=>`
-    <div class="file-item" draggable="true" data-idx="${i}" id="fi-${i}">
-    <span class="drag-handle" title="Drag to reorder">⠿</span>
-    <span class="file-item__icon">📄</span>
-    <span class="file-item__name">${f.name}</span>
-    <span class="file-item__size">${ToolsApp.formatBytes(f.size)}</span>
-    <button class="file-item__remove" onclick="removePdf(${i})">✕</button>
-    </div>`).join('');
-    setupDragSort();
-  }
+  function renderList() {
+    const totalPages = files.reduce((s, f) => s + f.pageCount, 0);
+    sizeInfo.textContent = `${files.length} PDF(s) · ${totalPages} pages`;
+    const area = document.getElementById('fileListArea');
+    area.innerHTML = files
+      .map(
+        (item, i) => `
+      <div class="file-item" draggable="true" data-idx="${i}" style="flex-wrap:wrap;gap:8px;">
+        <span class="drag-handle" title="Drag to reorder">⠿</span>
+        ${item.thumb ? `<img src="${item.thumb}" alt="" style="width:32px;height:42px;object-fit:cover;border-radius:4px;border:1px solid var(--clr-border);">` : `<span class="file-item__icon">📄</span>`}
+        <div style="flex:1;min-width:120px;">
+          <div class="file-item__name">${ProCore.escapeHtml(item.file.name)}</div>
+          <div style="font-size:.74rem;color:var(--clr-text-muted);">${item.pageCount} pages · ${ProCore.formatBytes(item.file.size)}</div>
+        </div>
+        <input type="text" class="form-input" data-range="${i}" value="${ProCore.escapeHtml(item.range)}" placeholder="All pages" title="Optional page range e.g. 1-3, 5" style="width:105px;height:32px;font-size:.78rem;padding:4px 8px;">
+        <button type="button" class="file-item__remove" data-del="${i}">✕</button>
+      </div>`
+      )
+      .join('');
 
-  window.removePdf=function(i){ files.splice(i,1); renderList(); sizeInfo.textContent=`${files.length} PDF files`; };
+    previewBody.innerHTML = files.length
+      ? `<div class="pdf-thumb-grid">${files
+          .map(
+            (item, i) => `
+          <div class="pdf-thumb-card" style="cursor:default;">
+            <div class="pdf-thumb-stage">
+              <span class="pdf-thumb-badge">#${i + 1}</span>
+              ${item.thumb ? `<img class="pdf-thumb-img" src="${item.thumb}" alt="">` : '📄'}
+            </div>
+            <div class="pdf-thumb-label">${ProCore.escapeHtml(item.file.name)}</div>
+            <div style="font-size:.7rem;color:var(--clr-text-muted);">${item.pageCount} pages</div>
+          </div>`
+          )
+          .join('')}</div>`
+      : `<div class="status-msg status-msg--info">ℹ️ Add 2 or more PDF files to merge.</div>`;
 
-  function setupDragSort(){
-    let dragged=null;
-    document.querySelectorAll('.file-item[draggable]').forEach(el=>{
-      el.addEventListener('dragstart',()=>{ dragged=el; el.style.opacity='.5'; });
-      el.addEventListener('dragend',()=>{ el.style.opacity=''; });
-      el.addEventListener('dragover',e=>{ e.preventDefault(); const r=el.getBoundingClientRect(); if(e.clientY>r.top+r.height/2) el.after(dragged); else el.before(dragged); });
-      el.addEventListener('drop',e=>{ e.preventDefault(); const newOrder=[...document.querySelectorAll('.file-item[draggable]')].map(el=>files[parseInt(el.dataset.idx)]); files=newOrder; renderList(); });
+    area.querySelectorAll('[data-range]').forEach((inp) => {
+      inp.addEventListener('input', (e) => { files[parseInt(e.target.dataset.range, 10)].range = e.target.value; });
+    });
+    area.querySelectorAll('[data-del]').forEach((btn) => {
+      btn.addEventListener('click', (e) => { files.splice(parseInt(e.currentTarget.dataset.del, 10), 1); renderList(); });
+    });
+    area.querySelectorAll('.file-item[draggable]').forEach((el) => {
+      const idx = parseInt(el.dataset.idx, 10);
+      el.addEventListener('dragstart', () => { dragIdx = idx; el.style.opacity = '.45'; });
+      el.addEventListener('dragend', () => { el.style.opacity = ''; });
+      el.addEventListener('dragover', (e) => e.preventDefault());
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (dragIdx === null || dragIdx === idx) return;
+        const [moved] = files.splice(dragIdx, 1);
+        files.splice(idx, 0, moved);
+        dragIdx = null;
+        renderList();
+      });
     });
   }
 
-  processBtn.textContent='🔗 Merge PDFs';
-  processBtn.addEventListener('click',async()=>{
-    if(files.length<2){previewBody.innerHTML='<div class="status-msg status-msg--error">❌ Please add at least 2 PDF files</div>';return;}
-    processBtn.disabled=true;processBtn.innerHTML='<span class="spinner"></span> Merging…';
-    const s=document.createElement('script');
-    s.src='https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js';
-    s.onload=async()=>{
-      const {PDFDocument}=PDFLib;
-      const merged=await PDFDocument.create();
-      for(const file of files){
-        const ab=await file.arrayBuffer();
-        const pdf=await PDFDocument.load(ab,{ignoreEncryption:true});
-        const pages=await merged.copyPages(pdf,pdf.getPageIndices());
-        pages.forEach(p=>merged.addPage(p));
+  processBtn.textContent = '🔗 Merge PDFs';
+  processBtn.addEventListener('click', async () => {
+    if (files.length < 2) {
+      ProCore.toast('Add at least 2 PDF files to merge', 'warning');
+      return;
+    }
+    processBtn.disabled = true;
+    processBtn.innerHTML = '<span class="spinner"></span> Merging…';
+    try {
+      const { PDFDocument } = await ProCore.loadPDFLib();
+      const merged = await PDFDocument.create();
+      for (let i = 0; i < files.length; i++) {
+        ProCore.setProgress(previewBody, ((i + 1) / files.length) * 100, `Merging ${files[i].file.name}…`);
+        const src = await PDFDocument.load(files[i].bytes, { ignoreEncryption: true });
+        const indices = ProCore.parsePageRanges(files[i].range, src.getPageCount(), { preserveOrder: true });
+        const copied = await merged.copyPages(src, indices);
+        copied.forEach((p) => merged.addPage(p));
       }
-      const bytes=await merged.save();
-      const blob=new Blob([bytes],{type:'application/pdf'});
-      window._mergedPdf=blob;
-      const total=merged.getPageCount();
-      previewBody.innerHTML=`<div class="status-msg status-msg--success">✅ Merged ${files.length} PDFs into 1 file with ${total} pages.<br><a href="${URL.createObjectURL(blob)}" target="_blank" style="color:var(--clr-primary)">Preview PDF</a></div>`;
-      sizeInfo.textContent=`Merged: ${total} pages | ${ToolsApp.formatBytes(blob.size)}`;
-      downloadArea.style.display='';
-      processBtn.disabled=false;processBtn.innerHTML='🔗 Merge PDFs';
-    };
-    document.head.appendChild(s);
+      const outBytes = await merged.save();
+      const blob = new Blob([outBytes], { type: 'application/pdf' });
+      window._mergedPdf = blob;
+      const total = merged.getPageCount();
+      previewBody.innerHTML = `
+        <div class="pro-stat-grid">
+          <div class="pro-stat-box"><div class="pro-stat-box__val">${files.length}</div><div class="pro-stat-box__lbl">Files Merged</div></div>
+          <div class="pro-stat-box"><div class="pro-stat-box__val">${total}</div><div class="pro-stat-box__lbl">Total Pages</div></div>
+          <div class="pro-stat-box"><div class="pro-stat-box__val">${ProCore.formatBytes(blob.size)}</div><div class="pro-stat-box__lbl">Output Size</div></div>
+        </div>
+        <div class="status-msg status-msg--success">✅ Merged ${files.length} PDFs into 1 clean document (${total} pages).</div>`;
+      sizeInfo.textContent = `Merged · ${total} pages · ${ProCore.formatBytes(blob.size)}`;
+      downloadArea.style.display = '';
+      ProCore.toast(`Merged ${total} pages!`, 'success');
+    } catch (err) {
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">❌ Merge failed: ${ProCore.escapeHtml(err.message)}</div>`;
+    } finally {
+      processBtn.disabled = false;
+      processBtn.textContent = '🔗 Merge PDFs';
+    }
   });
 
-  downloadBtn.addEventListener('click',()=>{ if(window._mergedPdf) ToolsApp.downloadBlob(window._mergedPdf,'merged.pdf'); });
-  uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag-over');});
-  uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag-over'));
-  uploadZone.addEventListener('drop',e=>{e.preventDefault();uploadZone.classList.remove('drag-over');loadFiles(e.dataTransfer.files);});
-  fileInput.addEventListener('change',()=>loadFiles(fileInput.files));
+  downloadBtn.addEventListener('click', () => {
+    if (window._mergedPdf) ProCore.downloadBlob(window._mergedPdf, 'merged.pdf');
+  });
+
+  ProCore.bindUpload('uploadZone', 'fileInput', loadFiles);
 })();

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>PDF to Word / HTML / Markdown — 28tools</title>
+  <meta name="description" content="Convert PDF to editable Word (.doc), HTML, Markdown, or plain text free in your browser with smart heading and paragraph detection.">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css"><link rel="icon" type="image/png" href="../assets/images/favicon.png">
+</head>
+<body>
+<nav class="nav"><div class="container nav__inner">
+  <a class="brand-logo" href="../index.html"><span class="brand-number">28</span><span class="brand-name">tools</span></a>
+  <div class="nav__links"><a href="../index.html" class="nav__link">🏠 Home</a><a href="../index.html#pro-tools" class="nav__link">⚡ Pro Tools</a><a href="../index.html#pdf-tools" class="nav__link">📄 PDF Tools</a></div>
+  <div class="nav__actions"><button class="theme-toggle" id="themeToggle"><span id="themeIcon">🌙</span></button><button class="hamburger" id="hamburger" aria-expanded="false"><span></span><span></span><span></span></button></div>
+</div></nav>
+<div class="nav__drawer" id="navDrawer"><a href="../index.html" class="nav__drawer-link">🏠 Home</a><a href="../index.html#pdf-tools" class="nav__drawer-link">📄 PDF Tools</a></div>
+
+<main class="tool-page"><div class="container">
+  <nav class="tool-breadcrumb"><a href="../index.html">Home</a><span class="tool-breadcrumb__sep">›</span><a href="../index.html#pdf-tools">PDF Tools</a><span class="tool-breadcrumb__sep">›</span><span>PDF to Word</span></nav>
+  <div class="tool-title-row">
+    <div class="tool-title-icon" style="background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:1.7rem;">📝</div>
+    <div><h1>PDF to Word / HTML / MD <span class="tool-card__badge badge--pro" style="position:static;vertical-align:middle;margin-left:6px;">Pro</span></h1><p>Convert any text-based PDF into an editable Word document (.doc), clean HTML, Markdown, or TXT with smart heading detection.</p></div>
+  </div>
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" class="upload-zone__input" accept="application/pdf">
+    <span class="upload-zone__icon">📝</span>
+    <div class="upload-zone__title">Drop a PDF to convert to Word / HTML / Markdown</div>
+    <div class="upload-zone__subtitle">Smart paragraph &amp; heading reconstruction — 100% private in your browser</div>
+  </div>
+  <div id="statusArea"></div>
+  <div class="tool-workspace tool-workspace--split" id="workspace" style="display:none;margin-top:24px;">
+    <div><div class="settings-panel">
+      <div class="settings-panel__title">⚙️ Export Options</div>
+      <div class="form-group">
+        <label class="toggle-switch" style="margin-bottom:8px;"><input type="checkbox" id="detectHeadings" checked><div class="toggle-track"></div><span class="toggle-label">Detect Headings by Font Size</span></label>
+        <label class="toggle-switch"><input type="checkbox" id="pageBreaks" checked><div class="toggle-track"></div><span class="toggle-label">Include Page Breaks</span></label>
+      </div>
+      <div id="docStats" class="pro-stat-grid"></div>
+      <button type="button" class="btn btn--primary" id="dlWordBtn" style="width:100%;margin-bottom:8px;">📄 Download Word (.doc)</button>
+      <button type="button" class="btn btn--ghost" id="dlHtmlBtn" style="width:100%;margin-bottom:8px;">🌐 Download HTML</button>
+      <button type="button" class="btn btn--ghost" id="dlMdBtn" style="width:100%;margin-bottom:8px;">📑 Download Markdown</button>
+      <button type="button" class="btn btn--ghost" id="dlTxtBtn" style="width:100%;margin-bottom:8px;">📋 Download Plain Text</button>
+      <button type="button" class="btn btn--ghost btn--sm" id="copyBtn" style="width:100%;">Copy Text</button>
+    </div></div>
+    <div><div class="preview-panel">
+      <div class="preview-panel__header"><span class="preview-panel__title">Extracted Document Preview (Editable)</span></div>
+      <div class="preview-panel__body" style="padding:18px;max-height:600px;overflow:auto;">
+        <div id="docPreview" contenteditable="true" style="background:#fff;color:#0f172a;padding:24px;border-radius:8px;min-height:360px;line-height:1.65;font-family:Georgia,serif;box-shadow:var(--shadow-sm);outline:none;"></div>
+      </div>
+    </div></div>
+  </div>
+</div></main>
+<footer class="footer"><div class="container"><div class="footer__bottom"><span>© 2025 28tools — 100% Free &amp; Private</span><a href="../index.html">← All Tools</a></div></div></footer>
+<script src="../js/main.js"></script>
+<script src="../js/tools/pdf-to-word.js"></script>
+</body></html>

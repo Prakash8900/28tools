@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>QR Code Generator Pro — 28tools</title>
+  <meta name="description" content="Create custom QR codes for URLs, WiFi, vCard, Email, SMS, and Text with colors, logo overlay, PNG &amp; SVG export.">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css"><link rel="icon" type="image/png" href="../assets/images/favicon.png">
+</head>
+<body>
+<nav class="nav"><div class="container nav__inner">
+  <a class="brand-logo" href="../index.html"><span class="brand-number">28</span><span class="brand-name">tools</span></a>
+  <div class="nav__links"><a href="../index.html" class="nav__link">🏠 Home</a><a href="../index.html#pro-tools" class="nav__link">⚡ Pro Tools</a><a href="../index.html#image-tools" class="nav__link">🖼️ Image Tools</a><a href="../index.html#pdf-tools" class="nav__link">📄 PDF Tools</a></div>
+  <div class="nav__actions"><button class="theme-toggle" id="themeToggle"><span id="themeIcon">🌙</span></button><button class="hamburger" id="hamburger" aria-expanded="false"><span></span><span></span><span></span></button></div>
+</div></nav>
+<div class="nav__drawer" id="navDrawer"><a href="../index.html" class="nav__drawer-link">🏠 Home</a><a href="../index.html#pro-tools" class="nav__drawer-link">⚡ Pro Tools</a></div>
+
+<main class="tool-page"><div class="container">
+  <nav class="tool-breadcrumb"><a href="../index.html">Home</a><span class="tool-breadcrumb__sep">›</span><a href="../index.html#pro-tools">Pro Tools</a><span class="tool-breadcrumb__sep">›</span><span>QR Code Generator</span></nav>
+  <div class="tool-title-row">
+    <div class="tool-title-icon" style="background:linear-gradient(135deg,#4f46e5,#06b6d4);color:#fff;font-size:1.7rem;">📱</div>
+    <div><h1>QR Code Generator <span class="tool-card__badge badge--pro" style="position:static;vertical-align:middle;margin-left:6px;">Pro</span></h1><p>Generate crisp vector SVG or high-res PNG QR codes for URLs, WiFi, vCards, Email &amp; Text with custom colors and center logo.</p></div>
+  </div>
+
+  <div class="tool-workspace tool-workspace--split" style="margin-top:24px;">
+    <div><div class="settings-panel">
+      <div class="settings-panel__title">⚙️ QR Content &amp; Style</div>
+      <div class="form-group">
+        <div class="pro-preset-group" id="qrTypeGroup">
+          <button type="button" class="pro-preset-btn active" data-type="url">🔗 URL</button>
+          <button type="button" class="pro-preset-btn" data-type="wifi">📶 WiFi</button>
+          <button type="button" class="pro-preset-btn" data-type="email">✉️ Email</button>
+          <button type="button" class="pro-preset-btn" data-type="phone">📞 Phone</button>
+          <button type="button" class="pro-preset-btn" data-type="vcard">👤 vCard</button>
+        </div>
+      </div>
+      <div id="qrFields"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+        <div class="form-group"><label class="form-label">Foreground</label><input type="color" id="qrFg" value="#0f172a" style="width:100%;height:38px;border:none;border-radius:8px;cursor:pointer;"></div>
+        <div class="form-group"><label class="form-label">Background</label><input type="color" id="qrBg" value="#ffffff" style="width:100%;height:38px;border:none;border-radius:8px;cursor:pointer;"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Size <span id="qrSizeVal">512px</span></label>
+        <input type="range" class="form-range" id="qrSize" min="256" max="2048" step="64" value="512">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Margin <span id="qrMarginVal">2</span></label>
+        <input type="range" class="form-range" id="qrMargin" min="0" max="8" value="2">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Center Logo (optional)</label>
+        <input type="file" id="qrLogo" class="form-input" accept="image/*">
+        <button type="button" class="btn btn--ghost btn--sm" id="clearLogoBtn" style="margin-top:6px;display:none;">Remove Logo</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn--primary" id="dlPngBtn" style="flex:1;">⬇️ PNG</button>
+        <button type="button" class="btn btn--success" id="dlSvgBtn" style="flex:1;">⬇️ Vector SVG</button>
+      </div>
+    </div></div>
+    <div><div class="preview-panel">
+      <div class="preview-panel__header"><span class="preview-panel__title">Live QR Preview</span><button type="button" class="btn btn--ghost btn--sm" id="copyPngBtn">Copy Image</button></div>
+      <div class="preview-panel__body checker-bg" style="padding:28px;display:flex;align-items:center;justify-content:center;min-height:380px;">
+        <canvas id="qrCanvas" width="512" height="512" style="max-width:340px;width:100%;height:auto;border-radius:12px;box-shadow:var(--shadow-lg);background:#fff;"></canvas>
+      </div>
+    </div></div>
+  </div>
+</div></main>
+<footer class="footer"><div class="container"><div class="footer__bottom"><span>© 2025 28tools — 100% Free &amp; Private</span><a href="../index.html">← All Tools</a></div></div></footer>
+<script src="../js/main.js"></script>
+<script src="../js/tools/qr-generator.js"></script>
+</body></html>

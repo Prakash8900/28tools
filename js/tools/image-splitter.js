@@ -51,7 +51,7 @@
     if(!pieces.length) return;
     downloadBtn.disabled=true;downloadBtn.innerHTML='<span class="spinner"></span> Zipping…';
     const script=document.createElement('script');
-    script.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    script.src='/vendor/jszip/jszip.min.js';
     script.onload=async()=>{
       const zip=new JSZip();
       await Promise.all(pieces.map(({canvas,name})=>new Promise(res=>{ canvas.toBlob(blob=>{ zip.file(name,blob); res(); },'image/png'); })));

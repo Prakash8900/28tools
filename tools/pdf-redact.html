@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Redact PDF (Permanent Blackout) — 28tools</title>
+  <meta name="description" content="Permanently redact and black out sensitive text or areas in PDF files. Secure rasterization removes hidden text so it cannot be recovered.">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css"><link rel="icon" type="image/png" href="../assets/images/favicon.png">
+</head>
+<body>
+<nav class="nav"><div class="container nav__inner">
+  <a class="brand-logo" href="../index.html"><span class="brand-number">28</span><span class="brand-name">tools</span></a>
+  <div class="nav__links"><a href="../index.html" class="nav__link">🏠 Home</a><a href="../index.html#pro-tools" class="nav__link">⚡ Pro Tools</a><a href="../index.html#pdf-tools" class="nav__link">📄 PDF Tools</a></div>
+  <div class="nav__actions"><button class="theme-toggle" id="themeToggle"><span id="themeIcon">🌙</span></button><button class="hamburger" id="hamburger" aria-expanded="false"><span></span><span></span><span></span></button></div>
+</div></nav>
+<div class="nav__drawer" id="navDrawer"><a href="../index.html" class="nav__drawer-link">🏠 Home</a><a href="../index.html#pdf-tools" class="nav__drawer-link">📄 PDF Tools</a></div>
+
+<main class="tool-page"><div class="container">
+  <nav class="tool-breadcrumb"><a href="../index.html">Home</a><span class="tool-breadcrumb__sep">›</span><a href="../index.html#pdf-tools">PDF Tools</a><span class="tool-breadcrumb__sep">›</span><span>Redact PDF</span></nav>
+  <div class="tool-title-row">
+    <div class="tool-title-icon" style="background:linear-gradient(135deg,#0f172a,#dc2626);color:#fff;font-size:1.7rem;">🕵️</div>
+    <div><h1>Redact PDF <span class="tool-card__badge badge--pro" style="position:static;vertical-align:middle;margin-left:6px;">Pro</span></h1><p>Draw permanent blackout boxes over sensitive data. Secure flatten removes the underlying text layer so it can never be copied.</p></div>
+  </div>
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" class="upload-zone__input" accept="application/pdf">
+    <span class="upload-zone__icon">🕵️</span>
+    <div class="upload-zone__title">Drop a PDF to redact sensitive info</div>
+    <div class="upload-zone__subtitle">Click &amp; drag directly on any page to draw blackout rectangles</div>
+  </div>
+  <div id="statusArea"></div>
+  <div class="tool-workspace tool-workspace--split" id="workspace" style="display:none;margin-top:24px;">
+    <div><div class="settings-panel">
+      <div class="settings-panel__title">🛡️ Redaction Settings</div>
+      <div class="form-group">
+        <label class="form-label">Redaction Color</label>
+        <div class="pro-swatch-row">
+          <input type="color" id="redColor" value="#000000" style="width:36px;height:32px;border:none;border-radius:6px;cursor:pointer;">
+          <button type="button" class="pro-preset-btn" data-rc="#000000">Black</button>
+          <button type="button" class="pro-preset-btn" data-rc="#ffffff">Whiteout</button>
+          <button type="button" class="pro-preset-btn" data-rc="#1e293b">Slate</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="toggle-switch"><input type="checkbox" id="secureFlatten" checked><div class="toggle-track"></div><span class="toggle-label">Permanent Secure Flatten (removes hidden text)</span></label>
+      </div>
+      <div id="redCount" class="text-muted" style="font-size:.85rem;margin-bottom:10px;">0 redaction box(es)</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button type="button" class="btn btn--ghost btn--sm" id="undoRedBtn" style="flex:1;">↩ Undo Last</button>
+        <button type="button" class="btn btn--ghost btn--sm" id="clearPageRedBtn">Clear Page</button>
+      </div>
+      <button type="button" class="btn btn--primary" id="saveRedBtn" style="width:100%;">🛡️ Apply &amp; Download Redacted PDF</button>
+    </div></div>
+    <div><div class="preview-panel">
+      <div class="preview-panel__header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn btn--ghost btn--sm" id="prevBtn">←</button>
+          <span id="pageLabel" style="font-size:.88rem;font-weight:700;">Page 1 / 1</span>
+          <button type="button" class="btn btn--ghost btn--sm" id="nextBtn">→</button>
+        </div>
+        <span class="text-muted" style="font-size:.8rem;">Click &amp; drag on page to redact</span>
+      </div>
+      <div class="preview-panel__body" style="padding:16px;text-align:center;overflow:auto;">
+        <div style="position:relative;display:inline-block;box-shadow:var(--shadow-md);cursor:crosshair;">
+          <canvas id="redCanvas" style="display:block;max-width:100%;height:auto;"></canvas>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</div></main>
+<footer class="footer"><div class="container"><div class="footer__bottom"><span>© 2025 28tools — 100% Free &amp; Private</span><a href="../index.html">← All Tools</a></div></div></footer>
+<script src="../js/main.js"></script>
+<script src="../js/tools/pdf-redact.js"></script>
+</body></html>

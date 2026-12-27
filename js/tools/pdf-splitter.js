@@ -1,86 +1,163 @@
-﻿(function(){
-  let pdfDoc=null,currentFile=null;
-  const uploadZone=document.getElementById('uploadZone'),fileInput=document.getElementById('fileInput');
-  const workspace=document.getElementById('workspace'),previewBody=document.getElementById('previewBody');
-  const sizeInfo=document.getElementById('sizeInfo'),downloadArea=document.getElementById('downloadArea');
-  const downloadBtn=document.getElementById('downloadBtn'),processBtn=document.getElementById('processBtn');
+/**
+ * pdf-splitter.js — Pro PDF Splitter with visual page selection,
+ * range extraction, fixed-size chunks, every-page split, and ZIP export.
+ */
+(function () {
+  let currentFile = null;
+  let pdfBytes = null;
+  let totalPages = 0;
+  let selected = new Set();
+  const workspace = document.getElementById('workspace');
+  const previewBody = document.getElementById('previewBody');
+  const sizeInfo = document.getElementById('sizeInfo');
+  const downloadArea = document.getElementById('downloadArea');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const processBtn = document.getElementById('processBtn');
 
-  document.getElementById('toolControls').innerHTML=`
-  <div class="form-group"><label class="form-label">Split Mode</label>
-  <select class="form-select" id="splitMode"><option value="all">Extract All Pages (individual files)</option><option value="range">Custom Page Ranges</option><option value="every">Every N Pages</option></select></div>
-  <div id="rangeMode" style="display:none" class="form-group"><label class="form-label">Ranges (e.g. 1-3,4-6,7)</label><input type="text" class="form-input" id="rangeInput" placeholder="1-3,4-6,7-9"></div>
-  <div id="everyMode" style="display:none" class="form-group"><label class="form-label">Pages per file</label><input type="number" class="form-input" id="everyN" min="1" value="1"></div>`;
+  document.getElementById('toolControls').innerHTML = `
+    <div class="form-group">
+      <label class="form-label">Split Mode</label>
+      <div class="pro-preset-group" id="splitModeGroup">
+        <button type="button" class="pro-preset-btn active" data-mode="range">Extract Range</button>
+        <button type="button" class="pro-preset-btn" data-mode="every">Every N Pages</button>
+        <button type="button" class="pro-preset-btn" data-mode="each">All Separate</button>
+      </div>
+    </div>
+    <div class="form-group" id="rangeWrap">
+      <label class="form-label" for="pageRange">Page Range <span>(or click thumbnails)</span></label>
+      <input type="text" class="form-input" id="pageRange" placeholder="e.g. 1-3, 5, odd, even">
+      <div class="pro-preset-group">
+        <button type="button" class="pro-preset-btn" id="selOddBtn">Odd</button>
+        <button type="button" class="pro-preset-btn" id="selEvenBtn">Even</button>
+        <button type="button" class="pro-preset-btn" id="selAllBtn">All</button>
+        <button type="button" class="pro-preset-btn" id="selClearBtn">Clear</button>
+      </div>
+    </div>
+    <div class="form-group" id="everyWrap" style="display:none;">
+      <label class="form-label" for="chunkSize">Pages per Split PDF</label>
+      <input type="number" class="form-input" id="chunkSize" min="1" value="2">
+    </div>`;
 
-  document.getElementById('splitMode').addEventListener('change',e=>{
-    document.getElementById('rangeMode').style.display=e.target.value==='range'?'':'none';
-    document.getElementById('everyMode').style.display=e.target.value==='every'?'':'none';
+  let splitMode = 'range';
+  document.getElementById('splitModeGroup').addEventListener('click', (e) => {
+    const b = e.target.closest('.pro-preset-btn');
+    if (!b) return;
+    document.querySelectorAll('#splitModeGroup .pro-preset-btn').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    splitMode = b.dataset.mode;
+    document.getElementById('rangeWrap').style.display = splitMode === 'range' ? '' : 'none';
+    document.getElementById('everyWrap').style.display = splitMode === 'every' ? '' : 'none';
   });
 
-  function loadPDF(file){
-    currentFile=file;
-    const s=document.createElement('script');
-    s.src='https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js';
-    s.onload=async()=>{
-      const {PDFDocument}=PDFLib;
-      const ab=await file.arrayBuffer();
-      pdfDoc=await PDFDocument.load(ab,{ignoreEncryption:true});
-      previewBody.innerHTML=`<div class="status-msg status-msg--success">✅ PDF loaded: ${pdfDoc.getPageCount()} pages</div>`;
-      sizeInfo.textContent=`${pdfDoc.getPageCount()} pages | ${ToolsApp.formatBytes(file.size)}`;
-      workspace.style.display='';
-    };
-    document.head.appendChild(s);
+  function syncInputFromSelection() {
+    const sorted = Array.from(selected).sort((a, b) => a - b).map((i) => i + 1);
+    document.getElementById('pageRange').value = sorted.join(', ');
+    previewBody.querySelectorAll('.pdf-thumb-card').forEach((card) => {
+      const idx = parseInt(card.dataset.idx, 10);
+      card.classList.toggle('selected', selected.has(idx));
+    });
   }
 
-  processBtn.textContent='✂️ Split PDF';
-  processBtn.addEventListener('click',async()=>{
-    if(!pdfDoc) return;
-    processBtn.disabled=true;processBtn.innerHTML='<span class="spinner"></span> Splitting…';
-    const {PDFDocument}=PDFLib;
-    const totalPages=pdfDoc.getPageCount();
-    const mode=document.getElementById('splitMode').value;
-    let groups=[];
-    if(mode==='all') groups=[...Array(totalPages)].map((_,i)=>[i]);
-    else if(mode==='every'){
-      const n=parseInt(document.getElementById('everyN').value)||1;
-      for(let i=0;i<totalPages;i+=n) groups.push([...Array(Math.min(n,totalPages-i))].map((_,j)=>i+j));
-    } else {
-      const input=document.getElementById('rangeInput').value;
-      input.split(',').forEach(part=>{
-        const [a,b]=part.trim().split('-').map(s=>parseInt(s)-1);
-        if(isNaN(a)) return;
-        const end=isNaN(b)?a:b;
-        const pages=[];
-        for(let i=a;i<=end&&i<totalPages;i++) pages.push(i);
-        if(pages.length) groups.push(pages);
+  document.getElementById('selOddBtn').addEventListener('click', () => { selected = new Set(ProCore.parsePageRanges('odd', totalPages)); syncInputFromSelection(); });
+  document.getElementById('selEvenBtn').addEventListener('click', () => { selected = new Set(ProCore.parsePageRanges('even', totalPages)); syncInputFromSelection(); });
+  document.getElementById('selAllBtn').addEventListener('click', () => { selected = new Set(Array.from({ length: totalPages }, (_, i) => i)); syncInputFromSelection(); });
+  document.getElementById('selClearBtn').addEventListener('click', () => { selected.clear(); syncInputFromSelection(); });
+  document.getElementById('pageRange').addEventListener('input', (e) => {
+    selected = new Set(ProCore.parsePageRanges(e.target.value, totalPages));
+    previewBody.querySelectorAll('.pdf-thumb-card').forEach((card) => {
+      card.classList.toggle('selected', selected.has(parseInt(card.dataset.idx, 10)));
+    });
+  });
+
+  processBtn.textContent = '✂️ Split PDF';
+
+  async function loadFile(file) {
+    try {
+      currentFile = file;
+      pdfBytes = new Uint8Array(await file.arrayBuffer());
+      workspace.style.display = '';
+      downloadArea.style.display = 'none';
+      const pdfJsDoc = await ProCore.openPDFJS(pdfBytes);
+      totalPages = pdfJsDoc.numPages;
+      selected = new Set();
+      sizeInfo.textContent = `${totalPages} pages · ${ProCore.formatBytes(file.size)}`;
+
+      let cards = '';
+      for (let i = 1; i <= totalPages; i++) {
+        ProCore.setProgress(previewBody, (i / totalPages) * 100, `Rendering page thumbnails (${i}/${totalPages})…`);
+        const thumb = await ProCore.renderPageThumb(pdfJsDoc, i, 140);
+        cards += `<div class="pdf-thumb-card" data-idx="${i - 1}" style="cursor:pointer;">
+          <div class="pdf-thumb-stage"><span class="pdf-thumb-badge">${i}</span><img class="pdf-thumb-img" src="${thumb.dataUrl}" alt="Page ${i}"></div>
+          <div class="pdf-thumb-label">Page ${i}</div>
+        </div>`;
+      }
+      previewBody.innerHTML = `<div class="pdf-thumb-grid">${cards}</div>`;
+      previewBody.querySelectorAll('.pdf-thumb-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const idx = parseInt(card.dataset.idx, 10);
+          if (selected.has(idx)) selected.delete(idx);
+          else selected.add(idx);
+          syncInputFromSelection();
+        });
       });
+    } catch (err) {
+      ProCore.toast('Could not load PDF: ' + err.message, 'error');
     }
-    const blobs=[];
-    for(let g=0;g<groups.length;g++){
-      const newDoc=await PDFDocument.create();
-      const pages=await newDoc.copyPages(pdfDoc,groups[g]);
-      pages.forEach(p=>newDoc.addPage(p));
-      const bytes=await newDoc.save();
-      const name=mode==='all'?`page-${groups[g][0]+1}.pdf`:`part-${g+1}-pages-${groups[g][0]+1}-${groups[g][groups[g].length-1]+1}.pdf`;
-      blobs.push({blob:new Blob([bytes],{type:'application/pdf'}),name});
+  }
+
+  processBtn.addEventListener('click', async () => {
+    if (!pdfBytes) return;
+    processBtn.disabled = true;
+    processBtn.innerHTML = '<span class="spinner"></span> Splitting…';
+    try {
+      const { PDFDocument } = await ProCore.loadPDFLib();
+      const src = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      const base = ProCore.stripExt(currentFile?.name || 'split');
+
+      if (splitMode === 'range') {
+        const indices = ProCore.parsePageRanges(document.getElementById('pageRange').value, totalPages, { preserveOrder: true });
+        if (!indices.length) {
+          ProCore.toast('Select pages or enter a valid range', 'warning');
+          return;
+        }
+        const out = await PDFDocument.create();
+        const copied = await out.copyPages(src, indices);
+        copied.forEach((p) => out.addPage(p));
+        const bytes = await out.save();
+        window._splitResult = { blob: new Blob([bytes], { type: 'application/pdf' }), name: `${base}-extracted.pdf` };
+        ProCore.toast(`Extracted ${indices.length} page(s)!`, 'success');
+      } else {
+        const JSZip = await ProCore.loadJSZip();
+        const zip = new JSZip();
+        const chunk = splitMode === 'each' ? 1 : Math.max(1, parseInt(document.getElementById('chunkSize').value, 10) || 1);
+        let part = 1;
+        for (let i = 0; i < totalPages; i += chunk) {
+          const idxs = [];
+          for (let j = i; j < Math.min(totalPages, i + chunk); j++) idxs.push(j);
+          const out = await PDFDocument.create();
+          const copied = await out.copyPages(src, idxs);
+          copied.forEach((p) => out.addPage(p));
+          const bytes = await out.save();
+          zip.file(`${base}-part-${part}.pdf`, bytes);
+          part++;
+        }
+        const blob = await zip.generateAsync({ type: 'blob' });
+        window._splitResult = { blob, name: `${base}-split.zip` };
+        ProCore.toast(`Created ${part - 1} PDF files in ZIP!`, 'success');
+      }
+      downloadBtn.textContent = window._splitResult.name.endsWith('.zip') ? '⬇️ Download ZIP Archive' : '⬇️ Download Split PDF';
+      downloadArea.style.display = '';
+    } catch (err) {
+      ProCore.toast('Split failed: ' + err.message, 'error');
+    } finally {
+      processBtn.disabled = false;
+      processBtn.textContent = '✂️ Split PDF';
     }
-    window._splitBlobs=blobs;
-    previewBody.innerHTML=`<div class="status-msg status-msg--success">✅ Split into ${blobs.length} file(s)</div><ul style="margin-top:12px;font-size:.9rem">${blobs.map(b=>`<li style="padding:4px 0;color:var(--clr-text-muted)">📄 ${b.name} (${ToolsApp.formatBytes(b.blob.size)})</li>`).join('')}</ul>`;
-    sizeInfo.textContent=`${blobs.length} files created`;
-    downloadArea.style.display='';
-    processBtn.disabled=false;processBtn.innerHTML='✂️ Split PDF';
   });
 
-  downloadBtn.addEventListener('click',async()=>{
-    const blobs=window._splitBlobs||[];
-    if(blobs.length===1){ToolsApp.downloadBlob(blobs[0].blob,blobs[0].name);return;}
-    downloadBtn.disabled=true;downloadBtn.innerHTML='<span class="spinner"></span> Zipping…';
-    const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-    s.onload=async()=>{ const zip=new JSZip(); blobs.forEach(({blob,name})=>zip.file(name,blob)); const zb=await zip.generateAsync({type:'blob'}); ToolsApp.downloadBlob(zb,'split-pages.zip'); downloadBtn.disabled=false;downloadBtn.innerHTML='⬇️ Download ZIP'; };
-    document.head.appendChild(s);
+  downloadBtn.addEventListener('click', () => {
+    if (window._splitResult) ProCore.downloadBlob(window._splitResult.blob, window._splitResult.name);
   });
 
-  uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag-over');});
-  uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag-over'));
-  uploadZone.addEventListener('drop',e=>{e.preventDefault();uploadZone.classList.remove('drag-over');if(e.dataTransfer.files[0])loadPDF(e.dataTransfer.files[0]);});
-  fileInput.addEventListener('change',()=>{if(fileInput.files[0])loadPDF(fileInput.files[0]);});
+  ProCore.bindUpload('uploadZone', 'fileInput', (files) => loadFile(files[0]));
 })();

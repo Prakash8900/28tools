@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Sign &amp; Annotate PDF — 28tools</title>
+  <meta name="description" content="Sign PDF files online free. Draw, type, or upload a signature, add dates, checkmarks, text annotations, and highlights directly on any PDF page.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Caveat:wght@600;700&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/png" href="../assets/images/favicon.png">
+</head>
+<body>
+<nav class="nav"><div class="container nav__inner">
+  <a class="brand-logo" href="../index.html"><span class="brand-number">28</span><span class="brand-name">tools</span></a>
+  <div class="nav__links">
+    <a href="../index.html" class="nav__link">🏠 Home</a>
+    <a href="../index.html#pro-tools" class="nav__link">⚡ Pro Tools</a>
+    <a href="../index.html#image-tools" class="nav__link">🖼️ Image Tools</a>
+    <a href="../index.html#pdf-tools" class="nav__link">📄 PDF Tools</a>
+  </div>
+  <div class="nav__actions">
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"><span id="themeIcon">🌙</span></button>
+    <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  </div>
+</div></nav>
+<div class="nav__drawer" id="navDrawer">
+  <a href="../index.html" class="nav__drawer-link">🏠 Home</a>
+  <a href="../index.html#pro-tools" class="nav__drawer-link">⚡ Pro Tools</a>
+  <a href="../index.html#image-tools" class="nav__drawer-link">🖼️ Image Tools</a>
+  <a href="../index.html#pdf-tools" class="nav__drawer-link">📄 PDF Tools</a>
+</div>
+
+<main class="tool-page">
+  <div class="container">
+    <nav class="tool-breadcrumb"><a href="../index.html">Home</a><span class="tool-breadcrumb__sep">›</span><a href="../index.html#pdf-tools">PDF Tools</a><span class="tool-breadcrumb__sep">›</span><span>Sign PDF</span></nav>
+    <div class="tool-title-row">
+      <div class="tool-title-icon" style="background:linear-gradient(135deg,#dc2626,#f97316);color:#fff;font-size:1.7rem;">✍️</div>
+      <div>
+        <h1>Sign &amp; Annotate PDF <span class="tool-card__badge badge--pro" style="position:static;vertical-align:middle;margin-left:6px;">Pro</span></h1>
+        <p>Draw, type, or upload your signature — plus add date stamps, text notes, checkmarks &amp; highlights directly onto any page.</p>
+      </div>
+    </div>
+
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" class="upload-zone__input" accept="application/pdf">
+      <span class="upload-zone__icon">✍️</span>
+      <div class="upload-zone__title">Drop a PDF here to sign or annotate</div>
+      <div class="upload-zone__subtitle">100% browser-based — your signed document never leaves your device</div>
+      <div class="upload-zone__formats"><span class="format-tag">PDF</span></div>
+    </div>
+
+    <div id="statusArea"></div>
+
+    <div class="tool-workspace tool-workspace--split" id="workspace" style="display:none;margin-top:24px;">
+      <div>
+        <div class="settings-panel">
+          <div class="settings-panel__title">✍️ Create Signature &amp; Stamps</div>
+          <div class="form-group">
+            <div class="pro-preset-group" id="sigTabGroup">
+              <button type="button" class="pro-preset-btn active" data-tab="draw">Draw</button>
+              <button type="button" class="pro-preset-btn" data-tab="type">Type</button>
+              <button type="button" class="pro-preset-btn" data-tab="upload">Upload</button>
+            </div>
+          </div>
+
+          <div id="tabDraw">
+            <div style="border:2px dashed var(--clr-border);border-radius:10px;background:#fff;overflow:hidden;">
+              <canvas id="sigPad" width="320" height="130" style="width:100%;height:130px;display:block;touch-action:none;cursor:crosshair;"></canvas>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+              <input type="color" id="sigColor" value="#0f172a" style="width:36px;height:32px;border:none;border-radius:6px;cursor:pointer;">
+              <input type="range" id="sigThick" class="form-range" min="1" max="8" value="3" style="flex:1;">
+              <button type="button" class="btn btn--ghost btn--sm" id="clearSigBtn">Clear</button>
+            </div>
+            <button type="button" class="btn btn--primary btn--sm" id="placeDrawSigBtn" style="width:100%;margin-top:10px;">➕ Place Signature on Page</button>
+          </div>
+
+          <div id="tabType" style="display:none;">
+            <input type="text" id="sigText" class="form-input" placeholder="Your Full Name" value="Alex Sharma">
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <select id="sigFont" class="form-select" style="flex:1;">
+                <option value="'Caveat', cursive">Cursive Script</option>
+                <option value="'Playfair Display', serif">Italic Serif</option>
+                <option value="Georgia, serif">Classic Formal</option>
+                <option value="'Inter', sans-serif">Modern Clean</option>
+              </select>
+              <input type="color" id="sigTypeColor" value="#0f172a" style="width:42px;height:40px;border:none;border-radius:6px;cursor:pointer;">
+            </div>
+            <button type="button" class="btn btn--primary btn--sm" id="placeTypeSigBtn" style="width:100%;margin-top:10px;">➕ Place Typed Signature</button>
+          </div>
+
+          <div id="tabUpload" style="display:none;">
+            <input type="file" id="sigImgInput" class="form-input" accept="image/*">
+            <label class="toggle-switch" style="margin-top:8px;">
+              <input type="checkbox" id="sigRemoveWhite" checked>
+              <div class="toggle-track"></div>
+              <span class="toggle-label">Auto-remove white background</span>
+            </label>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--clr-border);margin:14px 0;">
+
+          <div class="form-group">
+            <label class="form-label">Quick Stamps &amp; Annotations</label>
+            <div class="pro-preset-group">
+              <button type="button" class="pro-preset-btn" id="addDateBtn">📅 Date</button>
+              <button type="button" class="pro-preset-btn" id="addCheckBtn">✓ Check</button>
+              <button type="button" class="pro-preset-btn" id="addCrossBtn">✕ Cross</button>
+              <button type="button" class="pro-preset-btn" id="addTextBtn">🔤 Text</button>
+              <button type="button" class="pro-preset-btn" id="addHighlightBtn">🖍 Highlight</button>
+            </div>
+          </div>
+
+          <div class="form-group" id="selControls" style="display:none;">
+            <label class="form-label">Selected Item Size <span id="itemScaleVal">100%</span></label>
+            <input type="range" class="form-range" id="itemScale" min="40" max="260" value="100">
+            <button type="button" class="btn btn--ghost btn--sm" id="deleteItemBtn" style="width:100%;margin-top:8px;color:var(--clr-pdf);">🗑 Remove Selected Item</button>
+          </div>
+
+          <button type="button" class="btn btn--success" id="saveSignedBtn" style="width:100%;margin-top:14px;">💾 Download Signed PDF</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="preview-panel">
+          <div class="preview-panel__header">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="btn btn--ghost btn--sm" id="prevPageBtn">←</button>
+              <span id="pageLabel" style="font-size:.88rem;font-weight:700;">Page 1 / 1</span>
+              <button type="button" class="btn btn--ghost btn--sm" id="nextPageBtn">→</button>
+            </div>
+            <span class="text-muted" style="font-size:.8rem;">Drag items to move them on the page</span>
+          </div>
+          <div class="preview-panel__body" style="padding:16px;text-align:center;overflow:auto;">
+            <div id="signStage" style="position:relative;display:inline-block;box-shadow:var(--shadow-md);border-radius:4px;overflow:hidden;background:#fff;">
+              <canvas id="pdfPageCanvas" style="display:block;max-width:100%;height:auto;"></canvas>
+              <div id="overlayLayer" style="position:absolute;inset:0;pointer-events:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer"><div class="container"><div class="footer__bottom"><span>© 2025 28tools — 100% Free &amp; Private</span><a href="../index.html">← All Tools</a></div></div></footer>
+<script src="../js/main.js"></script>
+<script src="../js/tools/pdf-sign.js"></script>
+</body>
+</html>

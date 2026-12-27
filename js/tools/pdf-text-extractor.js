@@ -1,65 +1,93 @@
-﻿(function(){
-  let currentFile=null;
-  const uploadZone=document.getElementById('uploadZone'),fileInput=document.getElementById('fileInput');
-  const workspace=document.getElementById('workspace'),previewBody=document.getElementById('previewBody');
-  const sizeInfo=document.getElementById('sizeInfo'),downloadArea=document.getElementById('downloadArea');
-  const downloadBtn=document.getElementById('downloadBtn'),processBtn=document.getElementById('processBtn');
+/**
+ * pdf-text-extractor.js — Pro PDF Text Extractor (local PDF.js, TXT/MD/JSON export)
+ */
+(function () {
+  let pdfJsDoc = null, currentFile = null, extractedPages = [];
+  const workspace = document.getElementById('workspace');
+  const previewBody = document.getElementById('previewBody');
+  const sizeInfo = document.getElementById('sizeInfo');
+  const downloadArea = document.getElementById('downloadArea');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const processBtn = document.getElementById('processBtn');
 
-  document.getElementById('toolControls').innerHTML=`
-  <div class="form-group"><label class="form-label">Pages</label>
-  <select class="form-select" id="extractPages"><option value="all">All Pages</option><option value="first">First Page</option><option value="custom">Custom Range</option></select></div>
-  <div id="customRange" style="display:none" class="form-group"><label class="form-label">Range (e.g. 1-5)</label><input type="text" class="form-input" id="rangeInput" placeholder="1-5"></div>`;
+  document.getElementById('toolControls').innerHTML = `
+    <div class="form-group"><label class="form-label">Export Format</label>
+      <select id="extFmt" class="form-select"><option value="txt">Plain Text (.txt)</option><option value="md">Markdown (.md)</option><option value="json">Structured JSON (.json)</option></select>
+    </div>
+    <div class="form-group">
+      <label class="toggle-switch"><input type="checkbox" id="addHeaders" checked><div class="toggle-track"></div><span class="toggle-label">Include Page Headers</span></label>
+    </div>
+    <button type="button" class="btn btn--ghost btn--sm" id="copyExtractedBtn" style="width:100%;">📋 Copy All Text</button>
+    <div id="extStats" class="pro-stat-grid"></div>`;
 
-  document.getElementById('extractPages').addEventListener('change',e=>{ document.getElementById('customRange').style.display=e.target.value==='custom'?'':'none'; });
+  processBtn.textContent = '📝 Extract Text';
 
-  processBtn.textContent='📋 Extract Text';
-  function loadFile(file){
-    currentFile=file;
-    previewBody.innerHTML=`<div class="status-msg status-msg--info">ℹ️ PDF ready. Click Extract Text.</div>`;
-    sizeInfo.textContent=ToolsApp.formatBytes(file.size);
-    workspace.style.display='';
+  document.getElementById('copyExtractedBtn').addEventListener('click', () => {
+    const ta = document.getElementById('extractedArea');
+    if (ta && ta.value) ProCore.copyText(ta.value);
+  });
+
+  function formatOutput() {
+    const fmt = document.getElementById('extFmt').value;
+    const headers = document.getElementById('addHeaders').checked;
+    if (fmt === 'json') return JSON.stringify(extractedPages, null, 2);
+    if (fmt === 'md') return extractedPages.map((p) => (headers ? `## Page ${p.page}\n\n` : '') + p.text).join('\n\n---\n\n');
+    return extractedPages.map((p) => (headers ? `=== Page ${p.page} ===\n` : '') + p.text).join('\n\n');
   }
 
-  processBtn.addEventListener('click',async()=>{
-    if(!currentFile) return;
-    processBtn.disabled=true;processBtn.innerHTML='<span class="spinner"></span> Extracting…';
-    const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-    s.onload=async()=>{
-      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const ab=await currentFile.arrayBuffer();
-      const pdf=await pdfjsLib.getDocument({data:ab}).promise;
-      const mode=document.getElementById('extractPages').value;
-      let pages=[];
-      if(mode==='all') pages=[...Array(pdf.numPages)].map((_,i)=>i+1);
-      else if(mode==='first') pages=[1];
-      else{
-        const [a,b]=document.getElementById('rangeInput').value.split('-').map(Number);
-        for(let i=a;i<=Math.min(b||a,pdf.numPages);i++) pages.push(i);
-      }
-      let fullText='';
-      for(const pNum of pages){
-        const page=await pdf.getPage(pNum);
-        const tc=await page.getTextContent();
-        const pageText=tc.items.map(item=>'str' in item?item.str:'').join(' ');
-        fullText+=`\n\n--- Page ${pNum} ---\n${pageText}`;
-      }
-      fullText=fullText.trim();
-      previewBody.innerHTML=`<div style="max-height:400px;overflow:auto;background:var(--clr-surface-2);border-radius:8px;padding:16px"><pre style="white-space:pre-wrap;word-break:break-word;font-size:.85rem;color:var(--clr-text);font-family:var(--font-mono)">${fullText.slice(0,5000)+(fullText.length>5000?'\n\n[... truncated, download for full text]':'')}</pre></div>`;
-      sizeInfo.textContent=`${pages.length} pages | ${fullText.length} chars`;
-      window._extractedText=fullText;
-      downloadArea.style.display='';
-      processBtn.disabled=false;processBtn.innerHTML='📋 Extract Text';
-    };
-    document.head.appendChild(s);
+  ProCore.bindUpload('uploadZone', 'fileInput', async (files) => {
+    try {
+      currentFile = files[0];
+      const bytes = new Uint8Array(await currentFile.arrayBuffer());
+      pdfJsDoc = await ProCore.openPDFJS(bytes);
+      sizeInfo.textContent = `${pdfJsDoc.numPages} pages · ${ProCore.formatBytes(currentFile.size)}`;
+      workspace.style.display = '';
+      processBtn.click();
+    } catch (err) {
+      ProCore.toast(err.message, 'error');
+    }
   });
 
-  downloadBtn.addEventListener('click',()=>{
-    const text=window._extractedText||'';
-    const blob=new Blob([text],{type:'text/plain;charset=utf-8'});
-    ToolsApp.downloadBlob(blob,'extracted-text.txt');
+  processBtn.addEventListener('click', async () => {
+    if (!pdfJsDoc) return;
+    processBtn.disabled = true;
+    extractedPages = [];
+    let words = 0, chars = 0;
+    try {
+      for (let i = 1; i <= pdfJsDoc.numPages; i++) {
+        ProCore.setProgress(previewBody, (i / pdfJsDoc.numPages) * 100, `Extracting page ${i}/${pdfJsDoc.numPages}…`);
+        const p = await pdfJsDoc.getPage(i);
+        const tc = await p.getTextContent();
+        const text = tc.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').trim();
+        words += text.split(/\s+/).filter(Boolean).length;
+        chars += text.length;
+        extractedPages.push({ page: i, text });
+      }
+      const out = formatOutput();
+      document.getElementById('extStats').innerHTML = `
+        <div class="pro-stat-box"><div class="pro-stat-box__val">${words.toLocaleString()}</div><div class="pro-stat-box__lbl">Words</div></div>
+        <div class="pro-stat-box"><div class="pro-stat-box__val">${chars.toLocaleString()}</div><div class="pro-stat-box__lbl">Chars</div></div>`;
+      previewBody.innerHTML = `<textarea id="extractedArea" class="form-input" style="width:100%;min-height:420px;font-family:var(--font-mono);font-size:.84rem;line-height:1.55;resize:vertical;">${ProCore.escapeHtml(out)}</textarea>`;
+      downloadArea.style.display = '';
+      ProCore.toast(`Extracted ${words.toLocaleString()} words!`, 'success');
+    } finally {
+      processBtn.disabled = false;
+    }
   });
-  uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag-over');});
-  uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag-over'));
-  uploadZone.addEventListener('drop',e=>{e.preventDefault();uploadZone.classList.remove('drag-over');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
-  fileInput.addEventListener('change',()=>{if(fileInput.files[0])loadFile(fileInput.files[0]);});
+
+  document.getElementById('extFmt').addEventListener('change', () => {
+    const ta = document.getElementById('extractedArea');
+    if (ta && extractedPages.length) ta.value = formatOutput();
+  });
+  document.getElementById('addHeaders').addEventListener('change', () => {
+    const ta = document.getElementById('extractedArea');
+    if (ta && extractedPages.length) ta.value = formatOutput();
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    const fmt = document.getElementById('extFmt').value;
+    const text = document.getElementById('extractedArea')?.value || formatOutput();
+    const mime = fmt === 'json' ? 'application/json' : fmt === 'md' ? 'text/markdown' : 'text/plain';
+    ProCore.downloadBlob(new Blob([text], { type: mime }), `${ProCore.stripExt(currentFile?.name || 'extracted')}.${fmt}`);
+  });
 })();

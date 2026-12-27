@@ -1,148 +1,116 @@
-﻿(function () {
-  'use strict';
-  let pdfBytes = null, origFile = null, resultBytes = null, pageCount = 0;
-  const uploadZone  = document.getElementById('uploadZone');
-  const fileInput   = document.getElementById('fileInput');
-  const workspace   = document.getElementById('workspace');
+/**
+ * pdf-blank-page.js — Insert Blank / Lined / Grid Pages into PDF (local pdf-lib)
+ */
+(function () {
+  let pdfBytes = null, currentFile = null, pageCount = 0;
+  const workspace = document.getElementById('workspace');
   const previewBody = document.getElementById('previewBody');
+  const sizeInfo = document.getElementById('sizeInfo');
   const downloadArea = document.getElementById('downloadArea');
-  const downloadBtn  = document.getElementById('downloadBtn');
-  const processBtn   = document.getElementById('processBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const processBtn = document.getElementById('processBtn');
 
   document.getElementById('toolControls').innerHTML = `
-    <div class="form-group">
-      <label class="form-label">Insert after page(s) <span style="font-size:.8rem;opacity:.7">(comma-separated, 0 = start)</span></label>
-      <input type="text" class="form-input" id="insertPositions" placeholder="e.g. 0, 2, 5" style="width:100%">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Number of blank pages at each position</label>
-      <input type="number" class="form-input" id="blankCount" value="1" min="1" max="10" style="width:90px">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Page Size</label>
-      <select class="form-select" id="pageSize">
-        <option value="match">Match first page</option>
-        <option value="a4">A4 (595×842 pt)</option>
-        <option value="letter">Letter (612×792 pt)</option>
+    <div class="form-group"><label class="form-label">Insert Mode</label>
+      <select id="bpMode" class="form-select">
+        <option value="after-all">Blank page after every page (Notes mode)</option>
+        <option value="positions">At specific positions (e.g. 0, 2, 5)</option>
+        <option value="start">At the very beginning</option>
+        <option value="end">At the very end</option>
       </select>
     </div>
-    <div id="pageInfo" style="font-size:.85rem;color:var(--clr-text-muted);margin-top:4px"></div>`;
+    <div class="form-group" id="bpPosWrap" style="display:none;"><label class="form-label">Positions (0 = before page 1)</label><input type="text" class="form-input" id="insertPositions" placeholder="e.g. 0, 2, 5"></div>
+    <div class="form-group"><label class="form-label">Page Style</label>
+      <select id="bpStyle" class="form-select">
+        <option value="blank">Plain White</option>
+        <option value="lined">Lined Notes Paper</option>
+        <option value="grid">Graph / Grid Paper</option>
+        <option value="cream">Warm Cream Paper</option>
+      </select>
+    </div>`;
 
-  async function insertBlanks() {
-    if (!pdfBytes) return;
-    if (typeof PDFLib === 'undefined') { ToolsApp.showStatus('statusArea', 'error', 'PDF library not loaded yet. Please wait.'); return; }
+  document.getElementById('bpMode').addEventListener('change', (e) => {
+    document.getElementById('bpPosWrap').style.display = e.target.value === 'positions' ? '' : 'none';
+  });
 
-    const posInput = document.getElementById('insertPositions').value.trim();
-    if (!posInput) { ToolsApp.showStatus('statusArea', 'error', 'Enter at least one insertion position.'); return; }
-
-    const blankCount = parseInt(document.getElementById('blankCount').value) || 1;
-
-    // Parse and validate positions
-    const positions = posInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
-    if (!positions.length) { ToolsApp.showStatus('statusArea', 'error', 'Invalid positions. Use numbers separated by commas.'); return; }
-
-    for (const p of positions) {
-      if (p < 0 || p > pageCount) {
-        ToolsApp.showStatus('statusArea', 'error', `Position ${p} is out of range. PDF has ${pageCount} pages (0 to ${pageCount}).`);
-        return;
+  function decoratePage(page, style, rgb) {
+    const { width, height } = page.getSize();
+    if (style === 'cream') {
+      page.drawRectangle({ x: 0, y: 0, width, height, color: rgb(0.99, 0.97, 0.92) });
+    } else if (style === 'lined') {
+      for (let y = 50; y < height - 40; y += 24) {
+        page.drawLine({ start: { x: 40, y }, end: { x: width - 40, y }, thickness: 0.5, color: rgb(0.78, 0.84, 0.94) });
+      }
+      page.drawLine({ start: { x: 64, y: 40 }, end: { x: 64, y: height - 40 }, thickness: 0.7, color: rgb(0.92, 0.55, 0.55) });
+    } else if (style === 'grid') {
+      for (let x = 24; x < width - 20; x += 22) {
+        page.drawLine({ start: { x, y: 24 }, end: { x, y: height - 24 }, thickness: 0.4, color: rgb(0.84, 0.88, 0.94) });
+      }
+      for (let y = 24; y < height - 20; y += 22) {
+        page.drawLine({ start: { x: 24, y }, end: { x: width - 24, y }, thickness: 0.4, color: rgb(0.84, 0.88, 0.94) });
       }
     }
-
-    ToolsApp.showStatus('statusArea', 'info', 'Inserting blank pages…');
-    processBtn.disabled = true;
-
-    try {
-      const { PDFDocument, PageSizes } = PDFLib;
-      const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-      const newDoc = await PDFDocument.create();
-
-      // Determine blank page dimensions
-      let blankW, blankH;
-      const pageSizeOpt = document.getElementById('pageSize').value;
-      if (pageSizeOpt === 'a4') { blankW = 595; blankH = 842; }
-      else if (pageSizeOpt === 'letter') { blankW = 612; blankH = 792; }
-      else {
-        const fp = srcDoc.getPage(0);
-        const { width, height } = fp.getSize();
-        blankW = width; blankH = height;
-      }
-
-      // Sort positions ascending then process insertions
-      const sortedPos = [...new Set(positions)].sort((a, b) => a - b);
-
-      // Build ordered list of page indices with insertion points
-      // positions are "insert after page N" (0 = before all)
-      const posSet = new Set(sortedPos);
-
-      // Insert at start (position 0)
-      if (posSet.has(0)) {
-        for (let b = 0; b < blankCount; b++) newDoc.addPage([blankW, blankH]);
-      }
-
-      // Copy each original page, inserting blanks after if needed
-      for (let i = 0; i < pageCount; i++) {
-        const [copied] = await newDoc.copyPages(srcDoc, [i]);
-        newDoc.addPage(copied);
-        if (posSet.has(i + 1)) {
-          for (let b = 0; b < blankCount; b++) newDoc.addPage([blankW, blankH]);
-        }
-      }
-
-      resultBytes = await newDoc.save();
-      const newPageCount = newDoc.getPageCount();
-      ToolsApp.showStatus('statusArea', 'success', `Done! ${blankCount * positions.length} blank page(s) inserted. New total: ${newPageCount} pages.`);
-      downloadArea.style.display = '';
-    } catch (e) {
-      ToolsApp.showStatus('statusArea', 'error', 'Error: ' + e.message);
-    }
-    processBtn.disabled = false;
   }
 
-  processBtn.addEventListener('click', insertBlanks);
+  processBtn.textContent = '➕ Insert Blank Pages';
 
-  downloadBtn.addEventListener('click', () => {
-    if (resultBytes) {
-      const blob = new Blob([resultBytes], { type: 'application/pdf' });
-      const base = origFile ? origFile.name.replace(/\.pdf$/i, '') : 'document';
-      ToolsApp.downloadBlob(blob, `${base}-with-blanks.pdf`);
+  ProCore.bindUpload('uploadZone', 'fileInput', async (files) => {
+    try {
+      currentFile = files[0];
+      pdfBytes = new Uint8Array(await currentFile.arrayBuffer());
+      const { PDFDocument } = await ProCore.loadPDFLib();
+      const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      pageCount = doc.getPageCount();
+      sizeInfo.textContent = `${pageCount} pages · ${ProCore.formatBytes(currentFile.size)}`;
+      previewBody.innerHTML = `<div class="status-msg status-msg--info">ℹ️ Loaded ${pageCount} pages. Choose where to insert blank/note pages.</div>`;
+      workspace.style.display = '';
+      downloadArea.style.display = 'none';
+    } catch (err) {
+      ProCore.toast(err.message, 'error');
     }
   });
 
-  function loadFile(file) {
-    if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) {
-      ToolsApp.showStatus('statusArea', 'error', 'Please upload a PDF file.'); return;
-    }
-    if (file.size > 50 * 1024 * 1024) { ToolsApp.showStatus('statusArea', 'error', 'File too large. Max 50MB.'); return; }
-    origFile = file;
-    const reader = new FileReader();
-    reader.onload = async e => {
-      pdfBytes = new Uint8Array(e.target.result);
-      try {
-        const { PDFDocument } = PDFLib;
-        const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-        pageCount = doc.getPageCount();
-        document.getElementById('pageInfo').textContent = `PDF has ${pageCount} pages. Valid positions: 0 (before page 1) to ${pageCount} (after last page).`;
-        previewBody.innerHTML = `
-          <div style="display:grid;gap:8px">
-            <div class="info-row"><span>File:</span><strong>${file.name}</strong></div>
-            <div class="info-row"><span>Size:</span><strong>${ToolsApp.formatBytes(file.size)}</strong></div>
-            <div class="info-row"><span>Pages:</span><strong>${pageCount}</strong></div>
-          </div>`;
-      } catch (err) {
-        previewBody.innerHTML = `<p>${file.name}</p>`;
-        pageCount = 0;
-      }
-      workspace.style.display = '';
-      downloadArea.style.display = 'none';
-      resultBytes = null;
-      ToolsApp.showStatus('statusArea', 'success', 'PDF loaded. Set positions and click Insert.');
-    };
-    reader.readAsArrayBuffer(file);
-  }
+  processBtn.addEventListener('click', async () => {
+    if (!pdfBytes) return;
+    processBtn.disabled = true;
+    try {
+      const { PDFDocument, rgb } = await ProCore.loadPDFLib();
+      const src = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      const out = await PDFDocument.create();
+      const mode = document.getElementById('bpMode').value;
+      const style = document.getElementById('bpStyle').value;
+      const refSize = src.getPage(0).getSize();
+      const addBlank = (size) => decoratePage(out.addPage([size.width, size.height]), style, rgb);
 
-  uploadZone.addEventListener('click', () => fileInput.click());
-  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
-  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
-  uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('drag-over'); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
-  fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
+      const posSet = new Set(
+        (document.getElementById('insertPositions').value || '')
+          .split(',')
+          .map((s) => parseInt(s.trim(), 10))
+          .filter((n) => !Number.isNaN(n) && n >= 0)
+      );
+
+      if (mode === 'start' || (mode === 'positions' && posSet.has(0))) addBlank(refSize);
+      for (let i = 0; i < src.getPageCount(); i++) {
+        const [copied] = await out.copyPages(src, [i]);
+        out.addPage(copied);
+        if (mode === 'after-all' || (mode === 'positions' && posSet.has(i + 1))) {
+          addBlank(copied.getSize());
+        }
+      }
+      if (mode === 'end') addBlank(refSize);
+
+      const bytes = await out.save();
+      window._bpPdf = new Blob([bytes], { type: 'application/pdf' });
+      previewBody.innerHTML = `<div class="status-msg status-msg--success">✅ Output PDF now has ${out.getPageCount()} pages (added ${out.getPageCount() - src.getPageCount()} ${style} page(s)).</div>`;
+      sizeInfo.textContent = `${out.getPageCount()} pages`;
+      downloadArea.style.display = '';
+      ProCore.toast('Pages inserted!', 'success');
+    } finally {
+      processBtn.disabled = false;
+    }
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (window._bpPdf) ProCore.downloadBlob(window._bpPdf, `${ProCore.stripExt(currentFile?.name || 'file')}-with-pages.pdf`);
+  });
 })();

@@ -65,7 +65,7 @@
     if(resultBlobs.length===1){ ToolsApp.downloadBlob(resultBlobs[0].blob,resultBlobs[0].name); return; }
     downloadBtn.disabled=true; downloadBtn.innerHTML='<span class="spinner"></span> Zipping…';
     const script=document.createElement('script');
-    script.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    script.src='/vendor/jszip/jszip.min.js';
     script.onload=async()=>{ const zip=new JSZip(); resultBlobs.forEach(({blob,name})=>zip.file(name,blob)); const zb=await zip.generateAsync({type:'blob'}); ToolsApp.downloadBlob(zb,'converted-images.zip'); downloadBtn.disabled=false; downloadBtn.innerHTML='⬇️ Download Converted Image(s)'; };
     document.head.appendChild(script);
   });

@@ -1,94 +1,127 @@
-﻿(function(){
-  let pdfDoc=null,currentFile=null;
-  const uploadZone=document.getElementById('uploadZone'),fileInput=document.getElementById('fileInput');
-  const workspace=document.getElementById('workspace'),previewBody=document.getElementById('previewBody');
-  const sizeInfo=document.getElementById('sizeInfo'),downloadArea=document.getElementById('downloadArea');
-  const downloadBtn=document.getElementById('downloadBtn'),processBtn=document.getElementById('processBtn');
+/**
+ * pdf-to-image.js — Pro PDF to Image Converter (PNG/JPG/WebP + DPI + ZIP)
+ */
+(function () {
+  let pdfBytes = null, pdfJsDoc = null, currentFile = null;
+  const workspace = document.getElementById('workspace');
+  const previewBody = document.getElementById('previewBody');
+  const sizeInfo = document.getElementById('sizeInfo');
+  const downloadArea = document.getElementById('downloadArea');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const processBtn = document.getElementById('processBtn');
 
-  document.getElementById('toolControls').innerHTML=`
-  <div class="form-group"><label class="form-label">Output Format</label>
-  <select class="form-select" id="imgFmt"><option value="image/png">PNG (higher quality)</option><option value="image/jpeg">JPG (smaller size)</option></select></div>
-  <div class="form-group"><label class="form-label">Scale / DPI <span id="scaleVal">1.5x (~108 DPI)</span></label>
-  <input type="range" class="form-range" id="imgScale" min="1" max="4" step="0.5" value="1.5"></div>
-  <div class="form-group"><label class="form-label">Pages</label>
-  <select class="form-select" id="pageRange"><option value="all">All Pages</option><option value="first">First Page Only</option><option value="custom">Custom Range</option></select></div>
-  <div id="customRange" style="display:none" class="form-group"><label class="form-label">Page Range (e.g. 1-3,5)</label><input type="text" class="form-input" id="pageRangeInput" placeholder="1-3,5,7"></div>`;
+  document.getElementById('toolControls').innerHTML = `
+    <div class="form-group">
+      <label class="form-label" for="imgFmt">Image Format</label>
+      <select class="form-select" id="imgFmt">
+        <option value="image/png">PNG (Lossless Crisp Text)</option>
+        <option value="image/jpeg">JPG (Smaller Photos)</option>
+        <option value="image/webp">WebP (Smallest Modern)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Resolution / DPI</label>
+      <div class="pro-preset-group" id="dpiGroup">
+        <button type="button" class="pro-preset-btn" data-s="1">72 DPI</button>
+        <button type="button" class="pro-preset-btn active" data-s="2">150 DPI</button>
+        <button type="button" class="pro-preset-btn" data-s="2.8">200 DPI</button>
+        <button type="button" class="pro-preset-btn" data-s="4">300 DPI</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Quality (JPG/WebP) <span id="qVal">92%</span></label>
+      <input type="range" class="form-range" id="imgQ" min="40" max="100" value="92">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="pRange">Pages <span>(blank = all)</span></label>
+      <input type="text" class="form-input" id="pRange" placeholder="e.g. 1-3, 5, odd">
+    </div>`;
 
-  document.getElementById('imgScale').addEventListener('input',e=>{
-    const v=parseFloat(e.target.value);
-    document.getElementById('scaleVal').textContent=`${v}x (~${Math.round(v*72)} DPI)`;
+  let scale = 2;
+  document.getElementById('dpiGroup').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-s]');
+    if (!b) return;
+    document.querySelectorAll('#dpiGroup .pro-preset-btn').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    scale = parseFloat(b.dataset.s);
   });
-  document.getElementById('pageRange').addEventListener('change',e=>{ document.getElementById('customRange').style.display=e.target.value==='custom'?'':'none'; });
+  document.getElementById('imgQ').addEventListener('input', (e) => {
+    document.getElementById('qVal').textContent = e.target.value + '%';
+  });
 
-  function loadPDF(file){
-    if(file.type!=='application/pdf'&&!file.name.endsWith('.pdf')){return;}
-    currentFile=file;
-    processBtn.disabled=true;processBtn.innerHTML='<span class="spinner"></span> Loading…';
-    const script=document.createElement('script');
-    script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-    script.onload=async()=>{
-      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const ab=await file.arrayBuffer();
-      pdfDoc=await pdfjsLib.getDocument({data:ab}).promise;
-      previewBody.innerHTML=`<div class="status-msg status-msg--success">✅ PDF loaded: ${pdfDoc.numPages} page(s)</div>`;
-      sizeInfo.textContent=`${pdfDoc.numPages} pages | ${ToolsApp.formatBytes(file.size)}`;
-      workspace.style.display='';
-      processBtn.disabled=false;processBtn.innerHTML='🖼️ Convert to Images';
-    };
-    document.head.appendChild(script);
+  processBtn.textContent = '🖼️ Convert PDF to Images';
+
+  async function loadFile(file) {
+    try {
+      currentFile = file;
+      pdfBytes = new Uint8Array(await file.arrayBuffer());
+      pdfJsDoc = await ProCore.openPDFJS(pdfBytes);
+      sizeInfo.textContent = `${pdfJsDoc.numPages} pages · ${ProCore.formatBytes(file.size)}`;
+      previewBody.innerHTML = `<div class="status-msg status-msg--info">ℹ️ ${pdfJsDoc.numPages} page(s) ready. Choose format &amp; DPI and click Convert.</div>`;
+      workspace.style.display = '';
+      downloadArea.style.display = 'none';
+    } catch (err) {
+      ProCore.toast('Could not load PDF: ' + err.message, 'error');
+    }
   }
 
-  processBtn.textContent='🖼️ Convert to Images';
-  processBtn.addEventListener('click',async()=>{
-    if(!pdfDoc) return;
-    processBtn.disabled=true;processBtn.innerHTML='<span class="spinner"></span> Converting…';
-    const fmt=document.getElementById('imgFmt').value;
-    const scale=parseFloat(document.getElementById('imgScale').value);
-    const ext=fmt==='image/png'?'png':'jpg';
-    const rangeMode=document.getElementById('pageRange').value;
-    let pages=[];
-    if(rangeMode==='all') pages=[...Array(pdfDoc.numPages)].map((_,i)=>i+1);
-    else if(rangeMode==='first') pages=[1];
-    else{
-      const input=document.getElementById('pageRangeInput').value;
-      input.split(',').forEach(part=>{
-        const [a,b]=part.split('-').map(Number);
-        if(b) for(let i=a;i<=b;i++) pages.push(i);
-        else if(!isNaN(a)) pages.push(a);
-      });
-      pages=pages.filter(p=>p>=1&&p<=pdfDoc.numPages);
+  processBtn.addEventListener('click', async () => {
+    if (!pdfJsDoc) return;
+    processBtn.disabled = true;
+    processBtn.innerHTML = '<span class="spinner"></span> Rendering…';
+    try {
+      const mime = document.getElementById('imgFmt').value;
+      const ext = ProCore.extForMime(mime);
+      const q = parseInt(document.getElementById('imgQ').value, 10) / 100;
+      const indices = ProCore.parsePageRanges(document.getElementById('pRange').value, pdfJsDoc.numPages);
+      if (!indices.length) return ProCore.toast('No valid pages selected', 'warning');
+
+      const base = ProCore.stripExt(currentFile?.name || 'page');
+      const JSZip = await ProCore.loadJSZip();
+      const zip = new JSZip();
+      const cards = [];
+
+      for (let i = 0; i < indices.length; i++) {
+        const pn = indices[i] + 1;
+        ProCore.setProgress(previewBody, ((i + 1) / indices.length) * 100, `Rendering page ${pn} (${i + 1}/${indices.length})…`);
+        const page = await pdfJsDoc.getPage(pn);
+        const vp = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(vp.width);
+        canvas.height = Math.round(vp.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        const blob = await ProCore.canvasToBlob(canvas, mime, q);
+        const fname = `${base}-page-${pn}.${ext}`;
+        zip.file(fname, blob);
+        const url = URL.createObjectURL(blob);
+        cards.push(`<div class="pdf-thumb-card" style="cursor:default;">
+          <div class="pdf-thumb-stage"><span class="pdf-thumb-badge">p.${pn}</span><img class="pdf-thumb-img" src="${url}" alt=""></div>
+          <div class="pdf-thumb-label">${ProCore.formatBytes(blob.size)}</div>
+          <a href="${url}" download="${fname}" class="btn btn--ghost btn--sm" style="width:100%;height:28px;font-size:.74rem;">⬇ Save</a>
+        </div>`);
+      }
+
+      previewBody.innerHTML = `<div class="pdf-thumb-grid">${cards.join('')}</div>`;
+      window._pdfImagesZip = await zip.generateAsync({ type: 'blob' });
+      downloadBtn.textContent = `⬇️ Download All (${indices.length}) as ZIP`;
+      downloadArea.style.display = '';
+      ProCore.toast(`Converted ${indices.length} page(s) to ${ext.toUpperCase()}!`, 'success');
+    } catch (err) {
+      ProCore.toast('Conversion failed: ' + err.message, 'error');
+    } finally {
+      processBtn.disabled = false;
+      processBtn.textContent = '🖼️ Convert PDF to Images';
     }
-    const blobs=[];
-    const prevItems=[];
-    for(const pNum of pages){
-      const page=await pdfDoc.getPage(pNum);
-      const vp=page.getViewport({scale});
-      const canvas=document.createElement('canvas');
-      canvas.width=vp.width;canvas.height=vp.height;
-      await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
-      const blob=await new Promise(res=>canvas.toBlob(res,fmt,0.95));
-      blobs.push({blob,name:`page-${pNum}.${ext}`});
-      prevItems.push(`<img src="${URL.createObjectURL(blob)}" style="width:100%;max-height:200px;object-fit:contain;border-radius:6px;border:1px solid var(--clr-border)" alt="Page ${pNum}">`);
-    }
-    previewBody.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${prevItems.join('')}</div>`;
-    sizeInfo.textContent=`${pages.length} images converted`;
-    window._pdfImages=blobs;
-    downloadArea.style.display='';
-    processBtn.disabled=false;processBtn.innerHTML='🖼️ Convert to Images';
   });
 
-  downloadBtn.addEventListener('click',async()=>{
-    const imgs=window._pdfImages||[];
-    if(!imgs.length) return;
-    if(imgs.length===1){ToolsApp.downloadBlob(imgs[0].blob,imgs[0].name);return;}
-    downloadBtn.disabled=true;downloadBtn.innerHTML='<span class="spinner"></span> Zipping…';
-    const s2=document.createElement('script');s2.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-    s2.onload=async()=>{ const zip=new JSZip(); imgs.forEach(({blob,name})=>zip.file(name,blob)); const zb=await zip.generateAsync({type:'blob'}); ToolsApp.downloadBlob(zb,'pdf-pages.zip'); downloadBtn.disabled=false;downloadBtn.innerHTML='⬇️ Download Images ZIP'; };
-    document.head.appendChild(s2);
+  downloadBtn.addEventListener('click', () => {
+    if (window._pdfImagesZip) {
+      ProCore.downloadBlob(window._pdfImagesZip, `${ProCore.stripExt(currentFile?.name || 'pdf')}-images.zip`);
+    }
   });
 
-  uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag-over');});
-  uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag-over'));
-  uploadZone.addEventListener('drop',e=>{e.preventDefault();uploadZone.classList.remove('drag-over');if(e.dataTransfer.files[0])loadPDF(e.dataTransfer.files[0]);});
-  fileInput.addEventListener('change',()=>{if(fileInput.files[0])loadPDF(fileInput.files[0]);});
+  ProCore.bindUpload('uploadZone', 'fileInput', (files) => loadFile(files[0]));
 })();

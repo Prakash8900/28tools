@@ -1,71 +1,111 @@
-﻿(function(){
-  let pdfDoc=null,currentFile=null,selectedPages=new Set();
-  const uploadZone=document.getElementById('uploadZone'),fileInput=document.getElementById('fileInput');
-  const workspace=document.getElementById('workspace'),previewBody=document.getElementById('previewBody');
-  const sizeInfo=document.getElementById('sizeInfo'),downloadArea=document.getElementById('downloadArea');
-  const downloadBtn=document.getElementById('downloadBtn'),processBtn=document.getElementById('processBtn');
+/**
+ * pdf-page-remover.js — Visual PDF Page Remover with click-to-delete thumbnails
+ */
+(function () {
+  let pdfBytes = null, currentFile = null, pages = [];
+  const workspace = document.getElementById('workspace');
+  const previewBody = document.getElementById('previewBody');
+  const sizeInfo = document.getElementById('sizeInfo');
+  const downloadArea = document.getElementById('downloadArea');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const processBtn = document.getElementById('processBtn');
 
-  document.getElementById('toolControls').innerHTML=`<p class="text-muted" style="font-size:.9rem;margin-bottom:8px">Click page thumbnails to select pages to remove. Selected pages are highlighted in red.</p><div id="pageGrid" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div><p id="selCount" style="font-size:.85rem;color:var(--clr-text-muted);margin-top:8px">0 pages selected for removal</p>`;
-  processBtn.textContent='🗑️ Remove Selected Pages';
+  document.getElementById('toolControls').innerHTML = `
+    <div class="form-group">
+      <label class="form-label" for="remRange">Remove Pages by Range</label>
+      <div style="display:flex;gap:6px;">
+        <input type="text" class="form-input" id="remRange" placeholder="e.g. 2, 4-6">
+        <button type="button" class="btn btn--ghost btn--sm" id="applyRemRange">Mark</button>
+      </div>
+    </div>
+    <div class="pro-preset-group" style="margin-bottom:12px;">
+      <button type="button" class="pro-preset-btn" id="remOdd">Delete Odd</button>
+      <button type="button" class="pro-preset-btn" id="remEven">Delete Even</button>
+      <button type="button" class="pro-preset-btn" id="remClear">Restore All</button>
+    </div>
+    <div id="remStats"></div>`;
 
-  function loadFile(file){
-    currentFile=file; selectedPages.clear();
-    const s1=document.createElement('script');s1.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-    s1.onload=async()=>{
-      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const ab=await file.arrayBuffer();
-      const pdfJs=await pdfjsLib.getDocument({data:ab}).promise;
-      const s2=document.createElement('script');s2.src='https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js';
-      s2.onload=async()=>{ pdfDoc=await PDFLib.PDFDocument.load(ab.slice(),{ignoreEncryption:true}); };
-      document.head.appendChild(s2);
-      // Render thumbnails
-      const grid=document.getElementById('pageGrid');
-      grid.innerHTML='';
-      for(let i=1;i<=pdfJs.numPages;i++){
-        const page=await pdfJs.getPage(i);
-        const vp=page.getViewport({scale:.3});
-        const canvas=document.createElement('canvas');
-        canvas.width=vp.width;canvas.height=vp.height;
-        canvas.style.cssText='cursor:pointer;border:2px solid var(--clr-border);border-radius:4px;';
-        canvas.dataset.page=i;
-        canvas.title=`Page ${i}`;
-        await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
-        const label=document.createElement('div');
-        label.style.cssText='font-size:.7rem;text-align:center;color:var(--clr-text-muted)';
-        label.textContent=`P${i}`;
-        const wrap=document.createElement('div');
-        wrap.style.cssText='text-align:center;cursor:pointer';
-        wrap.appendChild(canvas);wrap.appendChild(label);
-        wrap.addEventListener('click',()=>{ if(selectedPages.has(i)){selectedPages.delete(i);canvas.style.borderColor='var(--clr-border)';canvas.style.opacity='1';}else{selectedPages.add(i);canvas.style.borderColor='var(--clr-pdf)';canvas.style.opacity='.5';} document.getElementById('selCount').textContent=`${selectedPages.size} page(s) selected for removal`; });
-        grid.appendChild(wrap);
-      }
-      previewBody.innerHTML=`<div class="status-msg status-msg--info">ℹ️ ${pdfJs.numPages} pages loaded. Click thumbnails to select pages to remove.</div>`;
-      sizeInfo.textContent=`${pdfJs.numPages} pages | ${ToolsApp.formatBytes(file.size)}`;
-      workspace.style.display='';
-    };
-    document.head.appendChild(s1);
+  function render() {
+    const removedCount = pages.filter((p) => p.remove).length;
+    document.getElementById('remStats').innerHTML = `
+      <div class="pro-stat-grid">
+        <div class="pro-stat-box"><div class="pro-stat-box__val">${pages.length - removedCount}</div><div class="pro-stat-box__lbl">Keeping</div></div>
+        <div class="pro-stat-box"><div class="pro-stat-box__val" style="color:#dc2626;">${removedCount}</div><div class="pro-stat-box__lbl">Deleting</div></div>
+      </div>`;
+    previewBody.innerHTML = `<div class="pdf-thumb-grid">${pages
+      .map(
+        (p, i) => `
+      <div class="pdf-thumb-card ${p.remove ? 'removed' : ''}" data-i="${i}" style="cursor:pointer;">
+        <div class="pdf-thumb-stage">
+          <span class="pdf-thumb-badge">${i + 1}</span>
+          ${p.remove ? `<div class="pdf-thumb-mark">✕</div>` : ''}
+          <img class="pdf-thumb-img" src="${p.thumb}" alt="">
+        </div>
+        <div class="pdf-thumb-label">${p.remove ? 'Will Delete' : 'Keep'}</div>
+      </div>`
+      )
+      .join('')}</div>`;
   }
 
-  processBtn.addEventListener('click',async()=>{
-    if(!pdfDoc||!selectedPages.size){previewBody.innerHTML='<div class="status-msg status-msg--error">❌ Select at least one page to remove</div>';return;}
-    processBtn.disabled=true;processBtn.innerHTML='<span class="spinner"></span> Removing…';
-    const {PDFDocument}=PDFLib;
-    const ab=await currentFile.arrayBuffer();
-    const doc=await PDFDocument.load(ab,{ignoreEncryption:true});
-    const toRemove=[...selectedPages].sort((a,b)=>b-a);
-    toRemove.forEach(p=>doc.removePage(p-1));
-    const bytes=await doc.save();
-    const blob=new Blob([bytes],{type:'application/pdf'});
-    window._removedPdf=blob;
-    previewBody.innerHTML=`<div class="status-msg status-msg--success">✅ Removed ${selectedPages.size} page(s). New document: ${doc.getPageCount()} pages</div>`;
-    sizeInfo.textContent=`${doc.getPageCount()} pages | ${ToolsApp.formatBytes(blob.size)}`;
-    downloadArea.style.display='';
-    processBtn.disabled=false;processBtn.innerHTML='🗑️ Remove Selected Pages';
+  previewBody.addEventListener('click', (e) => {
+    const card = e.target.closest('.pdf-thumb-card');
+    if (!card) return;
+    const i = parseInt(card.dataset.i, 10);
+    pages[i].remove = !pages[i].remove;
+    render();
   });
 
-  downloadBtn.addEventListener('click',()=>{ if(window._removedPdf) ToolsApp.downloadBlob(window._removedPdf,'pages-removed.pdf'); });
-  uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag-over');});
-  uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag-over'));
-  uploadZone.addEventListener('drop',e=>{e.preventDefault();uploadZone.classList.remove('drag-over');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
-  fileInput.addEventListener('change',()=>{if(fileInput.files[0])loadFile(fileInput.files[0]);});
+  document.getElementById('applyRemRange').addEventListener('click', () => {
+    const idxs = ProCore.parsePageRanges(document.getElementById('remRange').value, pages.length);
+    idxs.forEach((i) => { pages[i].remove = true; });
+    render();
+  });
+  document.getElementById('remOdd').addEventListener('click', () => { pages.forEach((p, i) => { if (i % 2 === 0) p.remove = true; }); render(); });
+  document.getElementById('remEven').addEventListener('click', () => { pages.forEach((p, i) => { if (i % 2 === 1) p.remove = true; }); render(); });
+  document.getElementById('remClear').addEventListener('click', () => { pages.forEach((p) => { p.remove = false; }); render(); });
+
+  processBtn.textContent = '🗑️ Remove Selected & Save';
+
+  ProCore.bindUpload('uploadZone', 'fileInput', async (files) => {
+    try {
+      currentFile = files[0];
+      pdfBytes = new Uint8Array(await currentFile.arrayBuffer());
+      workspace.style.display = '';
+      downloadArea.style.display = 'none';
+      const jsDoc = await ProCore.openPDFJS(pdfBytes);
+      pages = [];
+      for (let i = 1; i <= jsDoc.numPages; i++) {
+        ProCore.setProgress(previewBody, (i / jsDoc.numPages) * 100, `Loading page ${i}/${jsDoc.numPages}…`);
+        const t = await ProCore.renderPageThumb(jsDoc, i, 140);
+        pages.push({ thumb: t.dataUrl, remove: false });
+      }
+      sizeInfo.textContent = `${pages.length} pages`;
+      render();
+    } catch (err) {
+      ProCore.toast(err.message, 'error');
+    }
+  });
+
+  processBtn.addEventListener('click', async () => {
+    const keep = pages.map((p, i) => (p.remove ? -1 : i)).filter((i) => i >= 0);
+    if (!keep.length) return ProCore.toast('You must keep at least 1 page!', 'warning');
+    processBtn.disabled = true;
+    try {
+      const { PDFDocument } = await ProCore.loadPDFLib();
+      const src = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      const out = await PDFDocument.create();
+      const copied = await out.copyPages(src, keep);
+      copied.forEach((p) => out.addPage(p));
+      const bytes = await out.save();
+      window._trimmedPdf = new Blob([bytes], { type: 'application/pdf' });
+      downloadArea.style.display = '';
+      ProCore.toast(`Saved ${keep.length} page(s)!`, 'success');
+    } finally {
+      processBtn.disabled = false;
+    }
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (window._trimmedPdf) ProCore.downloadBlob(window._trimmedPdf, `${ProCore.stripExt(currentFile?.name || 'file')}-trimmed.pdf`);
+  });
 })();

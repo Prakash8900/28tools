@@ -1,69 +1,77 @@
-﻿(function(){
-  let currentFile=null;
-  const uploadZone=document.getElementById('uploadZone'),fileInput=document.getElementById('fileInput');
-  const workspace=document.getElementById('workspace'),previewBody=document.getElementById('previewBody');
-  const sizeInfo=document.getElementById('sizeInfo'),downloadArea=document.getElementById('downloadArea');
-  const downloadBtn=document.getElementById('downloadBtn'),processBtn=document.getElementById('processBtn');
+/**
+ * pdf-metadata.js — Pro PDF Metadata Editor & Privacy Stripper (local pdf-lib)
+ */
+(function () {
+  let pdfBytes = null, currentFile = null;
+  const workspace = document.getElementById('workspace');
+  const previewBody = document.getElementById('previewBody');
+  const sizeInfo = document.getElementById('sizeInfo');
+  const downloadArea = document.getElementById('downloadArea');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const processBtn = document.getElementById('processBtn');
 
-  document.getElementById('toolControls').innerHTML=`
-  <div class="form-group"><label class="form-label" for="metaTitle">Title</label><input type="text" class="form-input" id="metaTitle" placeholder="Document title"></div>
-  <div class="form-group"><label class="form-label" for="metaAuthor">Author</label><input type="text" class="form-input" id="metaAuthor" placeholder="Author name"></div>
-  <div class="form-group"><label class="form-label" for="metaSubject">Subject</label><input type="text" class="form-input" id="metaSubject" placeholder="Document subject"></div>
-  <div class="form-group"><label class="form-label" for="metaKeywords">Keywords</label><input type="text" class="form-input" id="metaKeywords" placeholder="keyword1, keyword2"></div>
-  <div class="form-group"><label class="form-label" for="metaCreator">Creator</label><input type="text" class="form-input" id="metaCreator" placeholder="Application used to create"></div>`;
+  document.getElementById('toolControls').innerHTML = `
+    <div class="form-group"><label class="form-label">Title</label><input type="text" class="form-input" id="mTitle"></div>
+    <div class="form-group"><label class="form-label">Author</label><input type="text" class="form-input" id="mAuthor"></div>
+    <div class="form-group"><label class="form-label">Subject</label><input type="text" class="form-input" id="mSubject"></div>
+    <div class="form-group"><label class="form-label">Keywords (comma separated)</label><input type="text" class="form-input" id="mKeywords"></div>
+    <div class="form-group"><label class="form-label">Creator</label><input type="text" class="form-input" id="mCreator"></div>
+    <div class="form-group"><label class="form-label">Producer</label><input type="text" class="form-input" id="mProducer"></div>
+    <button type="button" class="btn btn--ghost btn--sm" id="stripMetaBtn" style="width:100%;color:var(--clr-pdf);">🧹 Clear All Metadata (Privacy)</button>`;
 
-  processBtn.textContent='📝 Save Metadata';
-  function loadFile(file){
-    currentFile=file;
-    const s=document.createElement('script');s.src='https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js';
-    s.onload=async()=>{
-      const {PDFDocument}=PDFLib;
-      const ab=await file.arrayBuffer();
-      const doc=await PDFDocument.load(ab,{ignoreEncryption:true});
-      // Pre-fill existing metadata
-      document.getElementById('metaTitle').value=doc.getTitle()||'';
-      document.getElementById('metaAuthor').value=doc.getAuthor()||'';
-      document.getElementById('metaSubject').value=doc.getSubject()||'';
-      document.getElementById('metaKeywords').value=doc.getKeywords()||'';
-      document.getElementById('metaCreator').value=doc.getCreator()||'';
-      previewBody.innerHTML=`
-      <div style="font-size:.85rem;color:var(--clr-text-muted)">
-      <p><strong>Pages:</strong> ${doc.getPageCount()}</p>
-      <p><strong>Size:</strong> ${ToolsApp.formatBytes(file.size)}</p>
-      <p><strong>Current Title:</strong> ${doc.getTitle()||'(none)'}</p>
-      <p><strong>Current Author:</strong> ${doc.getAuthor()||'(none)'}</p>
-      <p><strong>Created:</strong> ${doc.getCreationDate()||'(unknown)'}</p>
-      </div>`;
-      sizeInfo.textContent=`${doc.getPageCount()} pages | ${ToolsApp.formatBytes(file.size)}`;
-      workspace.style.display='';
-    };
-    document.head.appendChild(s);
-  }
-
-  processBtn.addEventListener('click',async()=>{
-    if(!currentFile) return;
-    processBtn.disabled=true;processBtn.innerHTML='<span class="spinner"></span> Saving…';
-    const {PDFDocument}=PDFLib;
-    const ab=await currentFile.arrayBuffer();
-    const doc=await PDFDocument.load(ab,{ignoreEncryption:true});
-    doc.setTitle(document.getElementById('metaTitle').value);
-    doc.setAuthor(document.getElementById('metaAuthor').value);
-    doc.setSubject(document.getElementById('metaSubject').value);
-    doc.setKeywords(document.getElementById('metaKeywords').value.split(',').map(s=>s.trim()).filter(Boolean));
-    doc.setCreator(document.getElementById('metaCreator').value);
-    doc.setModificationDate(new Date());
-    const bytes=await doc.save();
-    const blob=new Blob([bytes],{type:'application/pdf'});
-    window._metaPdf=blob;
-    previewBody.innerHTML=`<div class="status-msg status-msg--success">✅ Metadata saved successfully!</div>`;
-    sizeInfo.textContent=ToolsApp.formatBytes(blob.size);
-    downloadArea.style.display='';
-    processBtn.disabled=false;processBtn.innerHTML='📝 Save Metadata';
+  document.getElementById('stripMetaBtn').addEventListener('click', () => {
+    ['mTitle', 'mAuthor', 'mSubject', 'mKeywords', 'mCreator', 'mProducer'].forEach((id) => { document.getElementById(id).value = ''; });
+    ProCore.toast('Fields cleared — click Save Metadata to strip!', 'info');
   });
 
-  downloadBtn.addEventListener('click',()=>{ if(window._metaPdf) ToolsApp.downloadBlob(window._metaPdf,'metadata-edited.pdf'); });
-  uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag-over');});
-  uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag-over'));
-  uploadZone.addEventListener('drop',e=>{e.preventDefault();uploadZone.classList.remove('drag-over');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
-  fileInput.addEventListener('change',()=>{if(fileInput.files[0])loadFile(fileInput.files[0]);});
+  processBtn.textContent = '💾 Save Metadata';
+
+  ProCore.bindUpload('uploadZone', 'fileInput', async (files) => {
+    try {
+      currentFile = files[0];
+      pdfBytes = new Uint8Array(await currentFile.arrayBuffer());
+      const { PDFDocument } = await ProCore.loadPDFLib();
+      const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      document.getElementById('mTitle').value = doc.getTitle() || '';
+      document.getElementById('mAuthor').value = doc.getAuthor() || '';
+      document.getElementById('mSubject').value = doc.getSubject() || '';
+      document.getElementById('mKeywords').value = doc.getKeywords() || '';
+      document.getElementById('mCreator').value = doc.getCreator() || '';
+      document.getElementById('mProducer').value = doc.getProducer() || '';
+      sizeInfo.textContent = `${doc.getPageCount()} pages · ${ProCore.formatBytes(currentFile.size)}`;
+      previewBody.innerHTML = `<div class="status-msg status-msg--info">ℹ️ Loaded <strong>${ProCore.escapeHtml(currentFile.name)}</strong>. Edit any field or click Clear All for privacy.</div>`;
+      workspace.style.display = '';
+      downloadArea.style.display = 'none';
+    } catch (err) {
+      ProCore.toast(err.message, 'error');
+    }
+  });
+
+  processBtn.addEventListener('click', async () => {
+    if (!pdfBytes) return;
+    processBtn.disabled = true;
+    try {
+      const { PDFDocument } = await ProCore.loadPDFLib();
+      const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      doc.setTitle(document.getElementById('mTitle').value);
+      doc.setAuthor(document.getElementById('mAuthor').value);
+      doc.setSubject(document.getElementById('mSubject').value);
+      const kw = document.getElementById('mKeywords').value.split(',').map((s) => s.trim()).filter(Boolean);
+      doc.setKeywords(kw);
+      doc.setCreator(document.getElementById('mCreator').value);
+      doc.setProducer(document.getElementById('mProducer').value);
+      doc.setModificationDate(new Date());
+      const bytes = await doc.save();
+      window._metaPdf = new Blob([bytes], { type: 'application/pdf' });
+      previewBody.innerHTML = `<div class="status-msg status-msg--success">✅ Metadata updated successfully!</div>`;
+      downloadArea.style.display = '';
+      ProCore.toast('Metadata saved!', 'success');
+    } finally {
+      processBtn.disabled = false;
+    }
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (window._metaPdf) ProCore.downloadBlob(window._metaPdf, `${ProCore.stripExt(currentFile?.name || 'file')}-updated.pdf`);
+  });
 })();

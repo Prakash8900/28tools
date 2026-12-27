@@ -1,4 +1,363 @@
 /**
+ * pro-core.js — Shared high-speed library loader, PDF thumbnail engine,
+ * page-range parser, progress UI, toast notifications & utilities.
+ * Loaded automatically by js/main.js on every tool page.
+ */
+(function () {
+  const loadedScripts = new Map();
+
+  function loadScript(src) {
+    if (loadedScripts.has(src)) return loadedScripts.get(src);
+    const promise = new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing && existing.dataset.loaded === '1') return resolve();
+      const s = existing || document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => {
+        s.dataset.loaded = '1';
+        resolve();
+      };
+      s.onerror = () => {
+        loadedScripts.delete(src);
+        reject(new Error(`Failed to load ${src}`));
+      };
+      if (!existing) document.head.appendChild(s);
+    });
+    loadedScripts.set(src, promise);
+    return promise;
+  }
+
+  async function loadPDFLib() {
+    if (window.PDFLib) return window.PDFLib;
+    await loadScript('/vendor/pdf-lib/pdf-lib.min.js');
+    if (!window.PDFLib) throw new Error('PDFLib failed to initialize');
+    return window.PDFLib;
+  }
+
+  async function loadPDFEncrypt() {
+    await loadPDFLib();
+    if (window.PDFEncryptLite) return window.PDFEncryptLite;
+    await loadScript('/vendor/pdf-encrypt/pdf-encrypt-lite.umd.js');
+    if (!window.PDFEncryptLite) throw new Error('PDFEncryptLite failed to initialize');
+    return window.PDFEncryptLite;
+  }
+
+  async function loadPDFJS() {
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.js';
+      return window.pdfjsLib;
+    }
+    await loadScript('/vendor/pdfjs/pdf.min.js');
+    if (!window.pdfjsLib) throw new Error('PDF.js failed to initialize');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.js';
+    return window.pdfjsLib;
+  }
+
+  async function loadJSZip() {
+    if (window.JSZip) return window.JSZip;
+    await loadScript('/vendor/jszip/jszip.min.js');
+    if (!window.JSZip) throw new Error('JSZip failed to initialize');
+    return window.JSZip;
+  }
+
+  async function loadJsPDF() {
+    if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
+    await loadScript('/vendor/jspdf/jspdf.umd.min.js');
+    if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('jsPDF failed to initialize');
+    return window.jspdf.jsPDF;
+  }
+
+  async function loadExifr() {
+    if (window.exifr) return window.exifr;
+    await loadScript('/vendor/exifr/full.umd.js');
+    if (!window.exifr) throw new Error('exifr failed to initialize');
+    return window.exifr;
+  }
+
+  async function loadMarked() {
+    if (window.marked) return window.marked;
+    await loadScript('/vendor/marked/marked.umd.js');
+    if (!window.marked) throw new Error('marked failed to initialize');
+    return window.marked;
+  }
+
+  /**
+   * Smart page-range parser.
+   * Supports: "1-3, 5, 7-end, odd, even" -> sorted unique 0-based indices
+   */
+  function parsePageRanges(input, totalPages, { preserveOrder = false } = {}) {
+    const raw = (input || '').trim().toLowerCase();
+    if (!raw || raw === 'all') {
+      return Array.from({ length: totalPages }, (_, i) => i);
+    }
+    const result = [];
+    const seen = new Set();
+    const add = (idx) => {
+      if (idx >= 0 && idx < totalPages && !seen.has(idx)) {
+        seen.add(idx);
+        result.push(idx);
+      }
+    };
+    for (const part of raw.split(',')) {
+      const p = part.trim();
+      if (!p) continue;
+      if (p === 'odd') {
+        for (let i = 0; i < totalPages; i += 2) add(i);
+      } else if (p === 'even') {
+        for (let i = 1; i < totalPages; i += 2) add(i);
+      } else if (p.includes('-')) {
+        const [aRaw, bRaw] = p.split('-').map((s) => s.trim());
+        const a = parseInt(aRaw, 10);
+        const b = bRaw === 'end' || bRaw === 'last' || !bRaw ? totalPages : parseInt(bRaw, 10);
+        if (!Number.isNaN(a) && !Number.isNaN(b)) {
+          if (a <= b) {
+            for (let n = a; n <= b; n++) add(n - 1);
+          } else {
+            for (let n = a; n >= b; n--) add(n - 1);
+          }
+        }
+      } else {
+        const n = parseInt(p, 10);
+        if (!Number.isNaN(n)) add(n - 1);
+      }
+    }
+    if (!preserveOrder) result.sort((a, b) => a - b);
+    return result;
+  }
+
+  /**
+   * Renders a single PDF page to a canvas thumbnail (fast & crisp).
+   */
+  async function renderPageThumb(pdfJsDoc, pageNum, targetWidth = 180) {
+    const page = await pdfJsDoc.getPage(pageNum);
+    const baseVp = page.getViewport({ scale: 1 });
+    const scale = targetWidth / baseVp.width;
+    const vp = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(vp.width));
+    canvas.height = Math.max(1, Math.round(vp.height));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    return {
+      canvas,
+      dataUrl: canvas.toDataURL('image/jpeg', 0.78),
+      width: baseVp.width,
+      height: baseVp.height,
+      rotation: page.rotate || 0,
+    };
+  }
+
+  /**
+   * Opens a PDF with PDF.js safely (always copies buffer so original isn't detached).
+   */
+  async function openPDFJS(arrayBuffer, password) {
+    const pdfjsLib = await loadPDFJS();
+    const copy = arrayBuffer instanceof Uint8Array ? arrayBuffer.slice() : new Uint8Array(arrayBuffer).slice();
+    const params = { data: copy };
+    if (password !== undefined && password !== null) params.password = password;
+    return pdfjsLib.getDocument(params).promise;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatBytes(bytes, decimals = 1) {
+    if (!bytes || bytes <= 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(decimals))} ${sizes[i]}`;
+  }
+
+  function toast(message, type = 'info', duration = 3000) {
+    let stack = document.getElementById('proToastStack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'proToastStack';
+      stack.className = 'pro-toast-stack';
+      document.body.appendChild(stack);
+    }
+    const el = document.createElement('div');
+    el.className = `pro-toast pro-toast--${type}`;
+    const icon = type === 'success' ? '✓' : type === 'error' ? '!' : type === 'warning' ? '⚠' : 'ℹ';
+    el.innerHTML = `<span class="pro-toast__icon">${icon}</span><span>${escapeHtml(message)}</span>`;
+    stack.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 260);
+    }, duration);
+  }
+
+  function setProgress(container, pct, label = '') {
+    const el = typeof container === 'string' ? document.getElementById(container) : container;
+    if (!el) return;
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    el.innerHTML = `
+      <div class="pro-progress">
+        <div class="pro-progress__top">
+          <span>${escapeHtml(label || 'Processing…')}</span>
+          <span>${clamped}%</span>
+        </div>
+        <div class="pro-progress__track">
+          <div class="pro-progress__fill" style="width:${clamped}%"></div>
+        </div>
+      </div>`;
+  }
+
+  async function copyText(text, successMsg = 'Copied to clipboard!') {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(successMsg, 'success', 2200);
+      return true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        toast(successMsg, 'success', 2200);
+        return true;
+      } catch {
+        toast('Could not copy automatically', 'error');
+        return false;
+      } finally {
+        ta.remove();
+      }
+    }
+  }
+
+  function readImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error(`Could not decode image: ${file.name}`));
+      };
+      img.src = url;
+    });
+  }
+
+  function canvasToBlob(canvas, type = 'image/png', quality = 0.92) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Failed to export image'));
+        },
+        type,
+        quality
+      );
+    });
+  }
+
+  function stripExt(name) {
+    return String(name || 'file').replace(/\.[^.]+$/, '');
+  }
+
+  function extForMime(mime) {
+    if (mime === 'image/jpeg') return 'jpg';
+    if (mime === 'image/webp') return 'webp';
+    if (mime === 'image/svg+xml') return 'svg';
+    return 'png';
+  }
+
+  function hexToRgb(hex) {
+    const clean = (hex || '#000000').replace('#', '');
+    const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0');
+    const n = parseInt(full.slice(0, 6), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function rgbToHex(r, g, b) {
+    return (
+      '#' +
+      [r, g, b]
+        .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
+        .join('')
+    );
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 6000);
+  }
+
+  function bindUpload(zoneId, inputId, onFiles) {
+    const zone = document.getElementById(zoneId);
+    const input = document.getElementById(inputId);
+    if (!zone || !input) return;
+    zone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      zone.classList.add('drag-over');
+    });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      if (e.dataTransfer.files && e.dataTransfer.files.length) {
+        onFiles(Array.from(e.dataTransfer.files));
+      }
+    });
+    input.addEventListener('change', () => {
+      if (input.files && input.files.length) {
+        onFiles(Array.from(input.files));
+      }
+    });
+  }
+
+  window.ProCore = {
+    loadScript,
+    loadPDFLib,
+    loadPDFEncrypt,
+    loadPDFJS,
+    loadJSZip,
+    loadJsPDF,
+    loadExifr,
+    loadMarked,
+    parsePageRanges,
+    renderPageThumb,
+    openPDFJS,
+    escapeHtml,
+    formatBytes,
+    toast,
+    setProgress,
+    copyText,
+    readImageFile,
+    canvasToBlob,
+    stripExt,
+    extForMime,
+    hexToRgb,
+    rgbToHex,
+    downloadBlob,
+    bindUpload,
+  };
+})();
+
+/**
  * main.js - Shared logic: theme toggle, navigation, search/filter
  * 28tools - Image & PDF Tools
  */
@@ -87,6 +446,7 @@ function initSearch() {
   const noResult = document.getElementById('noResults');
   const imgSection = document.getElementById('image-tools');
   const pdfSection = document.getElementById('pdf-tools');
+  const proSection = document.getElementById('pro-tools');
 
   if (!input) return;
 
@@ -94,32 +454,37 @@ function initSearch() {
 
   function filterTools() {
     const query = input.value.trim().toLowerCase();
-    clearBtn.classList.toggle('visible', query.length > 0);
+    if (clearBtn) clearBtn.classList.toggle('visible', query.length > 0);
 
     let visible = 0;
+    const sections = [imgSection, pdfSection, proSection].filter(Boolean);
+    const sectionCounts = new Map(sections.map(s => [s, 0]));
+
     cards.forEach(card => {
       const title = card.querySelector('.tool-card__title')?.textContent.toLowerCase() || '';
       const desc  = card.querySelector('.tool-card__desc')?.textContent.toLowerCase() || '';
+      const kw    = (card.dataset.keywords || '').toLowerCase();
       const cat   = card.dataset.category || '';
+      const isPro = card.dataset.pro === 'true';
 
-      const matchesQuery  = !query || title.includes(query) || desc.includes(query);
-      const matchesFilter = activeFilter === 'all' || cat === activeFilter;
+      const matchesQuery  = !query || title.includes(query) || desc.includes(query) || kw.includes(query);
+      const matchesFilter =
+        activeFilter === 'all' ||
+        (activeFilter === 'pro' ? isPro : cat === activeFilter);
 
       if (matchesQuery && matchesFilter) {
         card.style.display = '';
         visible++;
+        const sec = sections.find(s => s.contains(card));
+        if (sec) sectionCounts.set(sec, (sectionCounts.get(sec) || 0) + 1);
       } else {
         card.style.display = 'none';
       }
     });
 
-    // Toggle section headings visibility
-    if (imgSection) {
-      imgSection.style.display = (activeFilter === 'pdf') ? 'none' : '';
-    }
-    if (pdfSection) {
-      pdfSection.style.display = (activeFilter === 'image') ? 'none' : '';
-    }
+    sections.forEach(sec => {
+      sec.style.display = (sectionCounts.get(sec) || 0) > 0 ? '' : 'none';
+    });
 
     if (noResult) noResult.classList.toggle('visible', visible === 0);
   }
@@ -140,6 +505,22 @@ function initSearch() {
       filterTools();
     });
   });
+
+  // Keyboard shortcut: "/" focuses search
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== input && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
+  });
+
+  // Honor ?q= query param from schema SearchAction
+  const qParam = new URLSearchParams(window.location.search).get('q');
+  if (qParam) {
+    input.value = qParam;
+    filterTools();
+  }
 }
 
 /* ============================================================
@@ -276,64 +657,10 @@ function downloadCanvas(canvas, filename, type = 'image/png', quality = 0.92) {
 }
 
 /* ============================================================
-   ADS — Inject banners on tool pages
+   ADS — Disabled for ultra-fast, ad-free Pro experience
    ============================================================ */
 function initAds() {
-  const isToolPage = document.querySelector('.tool-page');
-  if (!isToolPage) return; // homepage ads are in HTML directly
-
-  // ── Helper: create an ad wrapper block ──────────────────────
-  function makeAdBlock(slotClass, optionsKey, scriptSrc, width, height) {
-    const wrap = document.createElement('div');
-    wrap.className = 'ad-banner-wrap ' + slotClass;
-    wrap.setAttribute('aria-label', 'Advertisement');
-    wrap.setAttribute('role', 'complementary');
-
-    const label = document.createElement('div');
-    label.className = 'ad-label';
-    label.textContent = 'Advertisement';
-    wrap.appendChild(label);
-
-    const slot = document.createElement('div');
-    slot.className = 'ad-slot';
-    wrap.appendChild(slot);
-
-    // atOptions config script
-    const cfgScript = document.createElement('script');
-    cfgScript.textContent = `atOptions = { 'key': '${optionsKey}', 'format': 'iframe', 'height': ${height}, 'width': ${width}, 'params': {} };`;
-    slot.appendChild(cfgScript);
-
-    // invoke script
-    const invScript = document.createElement('script');
-    invScript.src = scriptSrc;
-    slot.appendChild(invScript);
-
-    return wrap;
-  }
-
-  // ── 728x90 Leaderboard — inject after tool title row ────────
-  const titleRow = document.querySelector('.tool-title-row');
-  if (titleRow) {
-    const ad728 = makeAdBlock(
-      'ad-banner-wrap--leaderboard',
-      '62e8260ad2b87bfd6a49f118bdd20c20',
-      'https://www.highrevenueformat.com/62e8260ad2b87bfd6a49f118bdd20c20/invoke.js',
-      728, 90
-    );
-    titleRow.parentNode.insertBefore(ad728, titleRow.nextSibling);
-  }
-
-  // ── 300x250 Rectangle — inject before how-to-use section ────
-  const howTo = document.querySelector('.how-to-section');
-  if (howTo) {
-    const ad300 = makeAdBlock(
-      'ad-banner-wrap--rect',
-      'd43519a99acdb54ea862896eccd220a1',
-      'https://www.highrevenueformat.com/d43519a99acdb54ea862896eccd220a1/invoke.js',
-      300, 250
-    );
-    howTo.parentNode.insertBefore(ad300, howTo);
-  }
+  document.querySelectorAll('.ad-banner-wrap').forEach(el => el.remove());
 }
 
 /* ============================================================

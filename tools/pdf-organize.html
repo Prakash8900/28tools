@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Organize PDF Studio — 28tools</title>
+  <meta name="description" content="Visual iLovePDF-style PDF organizer. Drag & drop reorder, rotate, duplicate, delete, insert blank pages, merge multiple PDFs, and extract selected pages.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/png" href="../assets/images/favicon.png">
+</head>
+<body>
+<nav class="nav"><div class="container nav__inner">
+  <a class="brand-logo" href="../index.html" aria-label="28tools Home"><span class="brand-number">28</span><span class="brand-name">tools</span></a>
+  <div class="nav__links">
+    <a href="../index.html" class="nav__link">🏠 Home</a>
+    <a href="../index.html#pro-tools" class="nav__link">⚡ Pro Tools</a>
+    <a href="../index.html#image-tools" class="nav__link">🖼️ Image Tools</a>
+    <a href="../index.html#pdf-tools" class="nav__link">📄 PDF Tools</a>
+  </div>
+  <div class="nav__actions">
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"><span id="themeIcon">🌙</span></button>
+    <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  </div>
+</div></nav>
+<div class="nav__drawer" id="navDrawer">
+  <a href="../index.html" class="nav__drawer-link">🏠 Home</a>
+  <a href="../index.html#pro-tools" class="nav__drawer-link">⚡ Pro Tools</a>
+  <a href="../index.html#image-tools" class="nav__drawer-link">🖼️ Image Tools</a>
+  <a href="../index.html#pdf-tools" class="nav__drawer-link">📄 PDF Tools</a>
+</div>
+
+<main class="tool-page">
+  <div class="container">
+    <nav class="tool-breadcrumb"><a href="../index.html">Home</a><span class="tool-breadcrumb__sep">›</span><a href="../index.html#pdf-tools">PDF Tools</a><span class="tool-breadcrumb__sep">›</span><span>Organize PDF Studio</span></nav>
+    <div class="tool-title-row">
+      <div class="tool-title-icon" style="background:linear-gradient(135deg,#dc2626,#f97316);color:#fff;font-size:1.7rem;">🗂️</div>
+      <div>
+        <h1>Organize PDF Studio <span class="tool-card__badge badge--pro" style="position:static;vertical-align:middle;margin-left:6px;">Pro</span></h1>
+        <p>Drag &amp; drop reorder, rotate, duplicate, delete, insert blank pages, merge extra PDFs &amp; extract selected pages — all in one visual grid.</p>
+      </div>
+    </div>
+
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" class="upload-zone__input" accept="application/pdf" multiple>
+      <span class="upload-zone__icon">🗂️</span>
+      <div class="upload-zone__title">Drop one or more PDF files here</div>
+      <div class="upload-zone__subtitle">Every page appears as a visual thumbnail you can reorder, rotate, duplicate, or delete</div>
+      <div class="upload-zone__formats"><span class="format-tag">PDF</span><span class="format-tag">Multi-file</span></div>
+    </div>
+
+    <div id="statusArea"></div>
+
+    <div id="workspace" style="display:none;margin-top:24px;">
+      <div class="pro-toolbar" id="orgToolbar">
+        <button type="button" class="btn btn--ghost btn--sm" id="addMoreBtn">➕ Add PDF</button>
+        <input type="file" id="addMoreInput" accept="application/pdf" multiple style="display:none;">
+        <button type="button" class="btn btn--ghost btn--sm" id="addBlankBtn">⬜ Blank Page</button>
+        <button type="button" class="btn btn--ghost btn--sm" id="rotLeftAllBtn">↺ Rotate All</button>
+        <button type="button" class="btn btn--ghost btn--sm" id="rotRightAllBtn">↻ Rotate All</button>
+        <button type="button" class="btn btn--ghost btn--sm" id="reverseBtn">⇄ Reverse</button>
+        <button type="button" class="btn btn--ghost btn--sm" id="selAllBtn">☑ Select All</button>
+        <button type="button" class="btn btn--ghost btn--sm" id="extractSelBtn">📤 Extract Selected</button>
+        <button type="button" class="btn btn--ghost btn--sm" id="undoOrgBtn" disabled>↩ Undo</button>
+        <span style="flex:1;"></span>
+        <span id="orgCount" class="text-muted" style="font-size:.85rem;font-weight:600;"></span>
+        <button type="button" class="btn btn--primary" id="saveOrgBtn">💾 Save Organized PDF</button>
+      </div>
+      <div class="preview-panel">
+        <div class="pdf-thumb-grid" id="orgGrid"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer"><div class="container"><div class="footer__bottom"><span>© 2025 28tools — 100% Free &amp; Private</span><a href="../index.html">← All Tools</a></div></div></footer>
+<script src="../js/main.js"></script>
+<script src="../js/tools/pdf-organize.js"></script>
+</body>
+</html>
