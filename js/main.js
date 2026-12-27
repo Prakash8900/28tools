@@ -1,7 +1,6 @@
 /**
- * pro-core.js — Shared high-speed library loader, PDF thumbnail engine,
+ * Shared high-speed local library loader, PDF thumbnail engine,
  * page-range parser, progress UI, toast notifications & utilities.
- * Loaded automatically by js/main.js on every tool page.
  */
 (function () {
   const loadedScripts = new Map();
@@ -66,20 +65,6 @@
     await loadScript('/vendor/jspdf/jspdf.umd.min.js');
     if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('jsPDF failed to initialize');
     return window.jspdf.jsPDF;
-  }
-
-  async function loadExifr() {
-    if (window.exifr) return window.exifr;
-    await loadScript('/vendor/exifr/full.umd.js');
-    if (!window.exifr) throw new Error('exifr failed to initialize');
-    return window.exifr;
-  }
-
-  async function loadMarked() {
-    if (window.marked) return window.marked;
-    await loadScript('/vendor/marked/marked.umd.js');
-    if (!window.marked) throw new Error('marked failed to initialize');
-    return window.marked;
   }
 
   /**
@@ -336,8 +321,6 @@
     loadPDFJS,
     loadJSZip,
     loadJsPDF,
-    loadExifr,
-    loadMarked,
     parsePageRanges,
     renderPageThumb,
     openPDFJS,
@@ -379,9 +362,12 @@ function applyTheme(theme) {
   localStorage.setItem(THEME_KEY, theme);
   const btn = document.getElementById('themeToggle');
   if (btn) btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-  // Update icon
   const icon = document.getElementById('themeIcon');
-  if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+  if (icon) {
+    icon.innerHTML = theme === 'dark'
+      ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
+      : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
+  }
 }
 
 function toggleTheme() {
@@ -431,8 +417,17 @@ function initNav() {
   // Highlight active nav link
   const currentPath = window.location.pathname.split('/').pop() || 'index.html';
   document.querySelectorAll('.nav__link').forEach(link => {
-    if (link.getAttribute('href') === currentPath) link.classList.add('active');
+    const href = link.getAttribute('href');
+    if (href === currentPath) link.classList.add('active');
   });
+
+  // Elevated header on scroll
+  const nav = document.querySelector('.nav');
+  if (nav) {
+    const onScroll = () => nav.classList.toggle('is-scrolled', window.scrollY > 10);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
 }
 
 /* ============================================================
@@ -604,9 +599,14 @@ function formatBytes(bytes, decimals = 1) {
 function showStatus(containerId, type, message) {
   const container = document.getElementById(containerId);
   if (!container) return;
+  const iconSvg = type === 'success'
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>'
+    : type === 'error'
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
   container.innerHTML = `
     <div class="status-msg status-msg--${type}" role="alert">
-      <span>${type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'}</span>
+      <span style="display:inline-flex;flex-shrink:0;">${iconSvg}</span>
       <span>${message}</span>
     </div>`;
 }

@@ -4,34 +4,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>About 28tools — Free Browser-Based Image & PDF Tools</title>
-  <meta name="description" content="Learn about 28tools — the free, privacy-first suite of 42 browser-based image and PDF tools. No uploads, no signup, 100% client-side processing. Our story, mission, and values.">
+  <meta name="description" content="Learn about 28tools — a focused, privacy-first suite of 15 reliable browser-based image and PDF tools. No uploads, no ads, no signup.">
   <meta name="keywords" content="about 28tools, free image tools, free PDF tools, browser tools, privacy first, no upload tools, client-side tools">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://yourdomain.github.io/28tools/about.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="About 28tools — Free Browser-Based Image & PDF Tools">
-  <meta property="og:description" content="42 free browser-based tools for images and PDFs. No uploads, no signup, 100% private. Learn our story and mission.">
+  <meta property="og:description" content="15 reliable browser-based tools for images and PDFs. No uploads, no ads, no signup.">
   <meta property="og:url" content="https://yourdomain.github.io/28tools/about.html">
   <meta property="og:image" content="https://yourdomain.github.io/28tools/assets/images/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="About 28tools — Free Browser-Based Image & PDF Tools">
-  <meta name="twitter:description" content="42 free browser-based image and PDF tools. No uploads, 100% private.">
+  <meta name="twitter:description" content="15 reliable image and PDF tools. No uploads, no ads.">
   <meta name="twitter:image" content="https://yourdomain.github.io/28tools/assets/images/og-image.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
   <link rel="icon" type="image/png" href="assets/images/favicon.png">
   <link rel="apple-touch-icon" href="assets/images/favicon.png">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#101216">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "AboutPage",
     "name": "About 28tools",
     "url": "https://yourdomain.github.io/28tools/about.html",
-    "description": "Learn about 28tools — free, privacy-first suite of 42 browser-based image and PDF tools",
+    "description": "Learn about 28tools — a focused, privacy-first suite of 15 reliable image and PDF tools",
     "publisher": {
       "@type": "Organization",
       "name": "28tools",
@@ -50,26 +51,33 @@
 </head>
 <body>
   <nav class="nav" role="navigation" aria-label="Main navigation">
-    <div class="container nav__inner">
-      <a class="brand-logo" href="index.html" aria-label="28tools Home"><span class="brand-number">28</span><span class="brand-name">tools</span></a>
-      <div class="nav__links" role="menubar">
-        <a href="index.html" class="nav__link" role="menuitem">🏠 Home</a>
-        <a href="index.html#image-tools" class="nav__link" role="menuitem">🖼️ Image Tools</a>
-        <a href="index.html#pdf-tools" class="nav__link" role="menuitem">📄 PDF Tools</a>
-        <a href="about.html" class="nav__link active" role="menuitem">ℹ️ About</a>
-      </div>
-      <div class="nav__actions">
-        <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle theme"><span id="themeIcon">🌙</span></button>
-        <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="navDrawer"><span></span><span></span><span></span></button>
-      </div>
+  <div class="container nav__inner">
+    <a class="brand-logo" href="index.html" aria-label="28tools Home">
+      <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="currentColor"/><rect x="13" y="14" width="22" height="28" rx="4" fill="#FFFFFF" fill-opacity="0.96"/><rect x="29" y="22" width="22" height="28" rx="4" fill="#D93829"/><path d="M19 23h10M19 29h7" stroke="#111318" stroke-width="2.8" stroke-linecap="round"/><path d="M35 33h10M35 39h10M35 45h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <span><span class="brand-number">28</span><span class="brand-name">tools</span></span>
+    </a>
+    <div class="nav__links" role="menubar">
+      <a href="index.html" class="nav__link active" role="menuitem">Home</a>
+      <a href="#pdf-tools" class="nav__link" role="menuitem">PDF Tools</a>
+      <a href="#image-tools" class="nav__link" role="menuitem">Image Tools</a>
+      <a href="about.html" class="nav__link" role="menuitem">About</a>
     </div>
-  </nav>
-  <div class="nav__drawer" id="navDrawer" role="menu" aria-label="Mobile navigation">
-    <a href="index.html" class="nav__drawer-link" role="menuitem">🏠 Home</a>
-    <a href="index.html#image-tools" class="nav__drawer-link" role="menuitem">🖼️ Image Tools</a>
-    <a href="index.html#pdf-tools" class="nav__drawer-link" role="menuitem">📄 PDF Tools</a>
-    <a href="about.html" class="nav__drawer-link" role="menuitem">ℹ️ About</a>
+    <div class="nav__actions">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+        <span id="themeIcon" style="display:inline-flex;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg></span>
+      </button>
+      <button class="hamburger" id="hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navDrawer">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </div>
+</nav>
+<div class="nav__drawer" id="navDrawer" role="menu" aria-label="Mobile navigation">
+  <a href="index.html" class="nav__drawer-link" role="menuitem">Home</a>
+  <a href="#pdf-tools" class="nav__drawer-link" role="menuitem">PDF Tools</a>
+  <a href="#image-tools" class="nav__drawer-link" role="menuitem">Image Tools</a>
+  <a href="about.html" class="nav__drawer-link" role="menuitem">About</a>
+</div>
 
   <main>
     <!-- PAGE HERO -->
@@ -97,9 +105,9 @@
             <p style="margin-top:1rem;">And it's all completely free — no subscriptions, no watermarks, no hidden limits. Just open a tool and get to work.</p>
           </div>
           <div class="about-stats-card reveal">
-            <div class="stat-big"><span class="stat-big__num gradient-text">42</span><span class="stat-big__label">Free Tools</span></div>
-            <div class="stat-big"><span class="stat-big__num gradient-text">0</span><span class="stat-big__label">Bytes Uploaded</span></div>
-            <div class="stat-big"><span class="stat-big__num gradient-text">100%</span><span class="stat-big__label">Browser-Based</span></div>
+            <div class="stat-big"><span class="stat-big__num gradient-text">15</span><span class="stat-big__label">Reliable Tools</span></div>
+            <div class="stat-big"><span class="stat-big__num gradient-text">0</span><span class="stat-big__label">Ads or Popups</span></div>
+            <div class="stat-big"><span class="stat-big__num gradient-text">100%</span><span class="stat-big__label">Free &amp; Fast</span></div>
             <div class="stat-big"><span class="stat-big__num gradient-text">∞</span><span class="stat-big__label">Files — No Limit</span></div>
           </div>
         </div>
@@ -123,7 +131,7 @@
           <div class="value-card reveal">
             <div class="value-card__icon">🆓</div>
             <h3>Forever Free</h3>
-            <p>All 42 tools are and will remain completely free. No freemium tricks, no watermarks, no file size caps, no daily limits. Full functionality, always.</p>
+            <p>All 15 tools are completely free. No freemium tricks, no watermarks, no ads, no daily limits. Full functionality, always.</p>
           </div>
           <div class="value-card reveal">
             <div class="value-card__icon">⚡</div>
@@ -154,40 +162,26 @@
       <div class="container">
         <div class="text-center reveal" style="margin-bottom:var(--sp-12);">
           <span class="section-label">What We Offer</span>
-          <h2 id="tools-overview-heading">42 Tools in <span class="gradient-text">Two Categories</span></h2>
-          <p style="max-width:520px;margin-inline:auto;">From basic resizing to advanced PDF operations — everything you need, right in your browser.</p>
+          <h2 id="tools-overview-heading">15 Essential Tools in <span class="gradient-text">Two Categories</span></h2>
+          <p style="max-width:520px;margin-inline:auto;">Only genuinely working, problem-solving tools — zero clutter, zero gimmicks.</p>
         </div>
         <div class="about-tools-grid">
           <div class="about-tool-category reveal">
             <div class="about-tool-category__header" style="background:var(--grad-img);">
               <span style="font-size:2rem;">🖼️</span>
               <div>
-                <h3 style="color:white;margin:0;">Image Tools</h3>
-                <p style="color:rgba(255,255,255,.8);margin:0;font-size:.9rem;">21 powerful image editors</p>
+                <h3 style="color:white;margin:0;">Image &amp; Utility Tools</h3>
+                <p style="color:rgba(255,255,255,.8);margin:0;font-size:.9rem;">7 essential image &amp; QR tools</p>
               </div>
             </div>
             <ul class="about-tool-list">
-              <li><a href="tools/image-compressor.html">Image Compressor</a> — Reduce file size without quality loss</li>
-              <li><a href="tools/image-resizer.html">Image Resizer</a> — Resize to exact pixels or percentage</li>
-              <li><a href="tools/image-converter.html">Image Converter</a> — Convert between JPG, PNG, WebP, GIF</li>
-              <li><a href="tools/image-cropper.html">Image Cropper</a> — Crop with freehand or fixed ratios</li>
-              <li><a href="tools/image-rotator.html">Image Rotator</a> — Rotate by any degree</li>
-              <li><a href="tools/image-flip.html">Image Flip</a> — Horizontal &amp; vertical flip</li>
-              <li><a href="tools/image-filters.html">Image Filters</a> — Apply artistic CSS filters</li>
-              <li><a href="tools/image-blur-sharpen.html">Blur &amp; Sharpen</a> — Adjust image sharpness</li>
-              <li><a href="tools/image-brightness-contrast.html">Brightness &amp; Contrast</a> — Fine-tune exposure</li>
-              <li><a href="tools/image-watermark.html">Watermark Adder</a> — Text &amp; image watermarks</li>
-              <li><a href="tools/image-compare.html">Image Compare</a> — Side-by-side slider comparison</li>
-              <li><a href="tools/image-merger.html">Image Merger</a> — Combine images side by side</li>
-              <li><a href="tools/image-splitter.html">Image Splitter</a> — Split into a grid</li>
-              <li><a href="tools/image-pixelator.html">Image Pixelator</a> — Pixelate regions</li>
-              <li><a href="tools/passport-photo.html">Passport Photo Maker</a> — ID-ready cropping</li>
-              <li><a href="tools/palette-extractor.html">Palette Extractor</a> — Extract dominant colors</li>
-              <li><a href="tools/color-picker.html">Color Picker</a> — Pick colors from any image</li>
-              <li><a href="tools/exif-viewer.html">EXIF Viewer</a> — View image metadata</li>
-              <li><a href="tools/favicon-generator.html">Favicon Generator</a> — Create .ico favicons</li>
-              <li><a href="tools/image-to-base64.html">Image to Base64</a> — Encode images as Base64</li>
-              <li><a href="tools/bulk-renamer.html">Bulk Renamer</a> — Rename multiple files at once</li>
+              <li><a href="tools/image-to-pdf.html">Image to PDF</a> — Combine JPG/PNG/WebP into PDF</li>
+              <li><a href="tools/image-compressor.html">Image Compressor</a> — Compress to exact target KB or quality</li>
+              <li><a href="tools/image-resizer.html">Image Resizer</a> — Exact pixel sizing &amp; presets</li>
+              <li><a href="tools/image-cropper.html">Image Cropper</a> — Interactive crop, rotate &amp; flip</li>
+              <li><a href="tools/image-converter.html">Image Converter</a> — Convert between JPG, PNG &amp; WebP</li>
+              <li><a href="tools/passport-photo.html">Passport Photo Maker</a> — ID sizes &amp; printable 4×6/A4 sheets</li>
+              <li><a href="tools/qr-generator.html">QR Code Generator</a> — Custom PNG/SVG QR codes</li>
             </ul>
           </div>
           <div class="about-tool-category reveal">
@@ -195,31 +189,18 @@
               <span style="font-size:2rem;">📄</span>
               <div>
                 <h3 style="color:white;margin:0;">PDF Tools</h3>
-                <p style="color:rgba(255,255,255,.8);margin:0;font-size:.9rem;">21 essential PDF utilities</p>
+                <p style="color:rgba(255,255,255,.8);margin:0;font-size:.9rem;">8 essential PDF utilities</p>
               </div>
             </div>
             <ul class="about-tool-list">
-              <li><a href="tools/pdf-merger.html">PDF Merger</a> — Combine multiple PDFs into one</li>
-              <li><a href="tools/pdf-splitter.html">PDF Splitter</a> — Extract individual pages</li>
+              <li><a href="tools/pdf-merger.html">PDF Merger</a> — Combine multiple PDFs in order</li>
+              <li><a href="tools/pdf-splitter.html">PDF Splitter</a> — Split by ranges, chunks or single pages</li>
               <li><a href="tools/pdf-compressor.html">PDF Compressor</a> — Reduce PDF file size</li>
-              <li><a href="tools/pdf-to-image.html">PDF to Image</a> — Convert pages to PNG/JPG</li>
-              <li><a href="tools/image-to-pdf.html">Image to PDF</a> — Pack images into PDF</li>
-              <li><a href="tools/images-to-pdf.html">Images to PDF</a> — Multi-image PDF builder</li>
-              <li><a href="tools/pdf-rotator.html">PDF Rotator</a> — Rotate PDF pages</li>
-              <li><a href="tools/pdf-page-remover.html">Page Remover</a> — Delete unwanted pages</li>
-              <li><a href="tools/pdf-protect.html">PDF Protect</a> — Password-protect your PDF</li>
-              <li><a href="tools/pdf-unlock.html">PDF Unlock</a> — Remove PDF password</li>
-              <li><a href="tools/pdf-watermark.html">PDF Watermark</a> — Add text watermarks to PDF</li>
-              <li><a href="tools/pdf-text-extractor.html">Text Extractor</a> — Extract readable text from PDF</li>
-              <li><a href="tools/pdf-metadata.html">PDF Metadata</a> — Edit document properties</li>
-              <li><a href="tools/pdf-info.html">PDF Info</a> — View detailed PDF information</li>
-              <li><a href="tools/pdf-viewer.html">PDF Viewer</a> — Read PDFs in-browser</li>
-              <li><a href="tools/pdf-reorder.html">Page Reorder</a> — Drag-and-drop page ordering</li>
-              <li><a href="tools/pdf-page-numbers.html">Page Numbers</a> — Auto-add page numbering</li>
-              <li><a href="tools/pdf-header-footer.html">Header &amp; Footer</a> — Add headers and footers</li>
-              <li><a href="tools/pdf-blank-page.html">Blank Page Adder</a> — Insert blank pages</li>
-              <li><a href="tools/pdf-duplicate-remover.html">Duplicate Remover</a> — Remove duplicate pages</li>
-              <li><a href="tools/pdf-grayscale.html">PDF Grayscale</a> — Convert PDF to grayscale</li>
+              <li><a href="tools/pdf-organize.html">Organize PDF</a> — Reorder, rotate &amp; delete pages visually</li>
+              <li><a href="tools/pdf-sign.html">Sign PDF</a> — Draw, type or upload signatures</li>
+              <li><a href="tools/pdf-protect.html">PDF Protect</a> — Real RC4-128 password encryption</li>
+              <li><a href="tools/pdf-unlock.html">PDF Unlock</a> — Remove known PDF passwords</li>
+              <li><a href="tools/pdf-to-image.html">PDF to Image</a> — Export pages as PNG or JPG</li>
             </ul>
           </div>
         </div>
@@ -264,10 +245,10 @@
       <div class="container text-center">
         <div class="reveal">
           <h2 id="cta-heading">Ready to Get <span class="gradient-text">Started?</span></h2>
-          <p style="max-width:480px;margin:var(--sp-4) auto var(--sp-8);">Browse all 42 free tools — no account needed, no files uploaded. Just open and use.</p>
+          <p style="max-width:480px;margin:var(--sp-4) auto var(--sp-8);">Browse all 15 free tools — no account needed, no ads, just fast results.</p>
           <div style="display:flex;gap:var(--sp-3);justify-content:center;flex-wrap:wrap;">
-            <a href="index.html#image-tools" class="btn btn--primary" style="padding:14px 32px;font-size:1rem;">🖼️ Browse Image Tools</a>
-            <a href="index.html#pdf-tools" class="btn btn--secondary" style="padding:14px 32px;font-size:1rem;">📄 Browse PDF Tools</a>
+            <a href="index.html#image-tools" class="btn btn--primary" style="padding:14px 32px;font-size:1rem;">Browse Image Tools</a>
+            <a href="index.html#pdf-tools" class="btn btn--secondary" style="padding:14px 32px;font-size:1rem;">Browse PDF Tools</a>
           </div>
         </div>
       </div>
@@ -275,50 +256,62 @@
   </main>
 
   <footer class="footer" role="contentinfo">
-    <div class="container">
-      <div class="footer__inner">
-        <div class="footer__brand">
-          <a class="brand-logo" href="index.html" aria-label="28tools Home"><span class="brand-number">28</span><span class="brand-name">tools</span></a>
-          <p>Free browser-based image &amp; PDF tools. No uploads, no signup, 100% private.</p>
-        </div>
-        <div class="footer__col">
-          <h4>Image Tools</h4>
-          <ul>
-            <li><a href="tools/image-compressor.html">Image Compressor</a></li>
-            <li><a href="tools/image-resizer.html">Image Resizer</a></li>
-            <li><a href="tools/image-converter.html">Image Converter</a></li>
-            <li><a href="tools/image-cropper.html">Image Cropper</a></li>
-            <li><a href="tools/image-watermark.html">Watermark Adder</a></li>
-            <li><a href="tools/exif-viewer.html">EXIF Viewer</a></li>
-          </ul>
-        </div>
-        <div class="footer__col">
-          <h4>PDF Tools</h4>
-          <ul>
-            <li><a href="tools/pdf-merger.html">PDF Merger</a></li>
-            <li><a href="tools/pdf-splitter.html">PDF Splitter</a></li>
-            <li><a href="tools/pdf-compressor.html">PDF Compressor</a></li>
-            <li><a href="tools/pdf-protect.html">PDF Protect</a></li>
-            <li><a href="tools/pdf-watermark.html">PDF Watermark</a></li>
-            <li><a href="tools/pdf-text-extractor.html">Text Extractor</a></li>
-          </ul>
-        </div>
-        <div class="footer__col">
-          <h4>Company</h4>
-          <ul>
-            <li><a href="about.html">About Us</a></li>
-            <li><a href="privacy-policy.html">Privacy Policy</a></li>
-            <li><a href="terms-of-service.html">Terms of Service</a></li>
-            <li><a href="contact.html">Contact</a></li>
-          </ul>
-        </div>
+  <div class="container">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <a class="brand-logo" href="index.html" aria-label="28tools Home">
+          <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#232833"/><rect x="13" y="14" width="22" height="28" rx="4" fill="#FFFFFF" fill-opacity="0.95"/><rect x="29" y="22" width="22" height="28" rx="4" fill="#D93829"/><path d="M19 23h10M19 29h7" stroke="#111318" stroke-width="2.8" stroke-linecap="round"/><path d="M35 33h10M35 39h10M35 45h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <span><span class="brand-number">28</span><span class="brand-name">tools</span></span>
+        </a>
+        <p>15 focused, reliable PDF and image tools built for speed and privacy. No ads, no watermarks, and no account required.</p>
       </div>
-      <div class="footer__bottom">
-        <span>© 2024 28tools. All rights reserved.</span>
-        <span>Built with ❤️ — 100% client-side, zero uploads</span>
+      <div class="footer__col">
+        <h4>PDF Tools</h4>
+        <ul>
+          <li><a href="tools/pdf-merger.html">Merge PDF</a></li>
+          <li><a href="tools/pdf-splitter.html">Split PDF</a></li>
+          <li><a href="tools/pdf-compressor.html">Compress PDF</a></li>
+          <li><a href="tools/pdf-organize.html">Organize PDF</a></li>
+          <li><a href="tools/pdf-sign.html">Sign & Annotate PDF</a></li>
+          <li><a href="tools/pdf-protect.html">Protect PDF</a></li>
+          <li><a href="tools/pdf-unlock.html">Unlock PDF</a></li>
+          <li><a href="tools/pdf-to-image.html">PDF to Images</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Image &amp; Utility</h4>
+        <ul>
+          <li><a href="tools/image-to-pdf.html">Images to PDF</a></li>
+          <li><a href="tools/image-compressor.html">Image Compressor</a></li>
+          <li><a href="tools/image-resizer.html">Image Resizer</a></li>
+          <li><a href="tools/image-cropper.html">Image Cropper</a></li>
+          <li><a href="tools/image-converter.html">Image Converter</a></li>
+          <li><a href="tools/passport-photo.html">Passport Photo Maker</a></li>
+          <li><a href="tools/qr-generator.html">QR Code Generator</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Site</h4>
+        <ul>
+          <li><a href="index.html">All 15 Tools</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="privacy-policy.html">Privacy Policy</a></li>
+          <li><a href="terms-of-service.html">Terms of Service</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
       </div>
     </div>
-  </footer>
+    <div class="footer__bottom">
+      <span>© 2026 28tools. Free, fast, browser-first utilities.</span>
+      <div class="footer__legal-links">
+        <a href="about.html">About</a>
+        <a href="privacy-policy.html">Privacy</a>
+        <a href="terms-of-service.html">Terms</a>
+        <a href="contact.html">Contact</a>
+      </div>
+    </div>
+  </div>
+</footer>
 
   <script src="js/main.js" defer></script>
 </body>

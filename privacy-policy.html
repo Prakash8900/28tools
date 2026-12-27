@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
@@ -17,12 +17,13 @@
   <meta name="twitter:description" content="Zero data collection. 100% browser-based processing. Your files never leave your device.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
   <link rel="icon" type="image/png" href="assets/images/favicon.png">
   <link rel="apple-touch-icon" href="assets/images/favicon.png">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#101216">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -42,26 +43,33 @@
 </head>
 <body>
   <nav class="nav" role="navigation" aria-label="Main navigation">
-    <div class="container nav__inner">
-      <a class="brand-logo" href="index.html" aria-label="28tools Home"><span class="brand-number">28</span><span class="brand-name">tools</span></a>
-      <div class="nav__links" role="menubar">
-        <a href="index.html" class="nav__link" role="menuitem">🏠 Home</a>
-        <a href="index.html#image-tools" class="nav__link" role="menuitem">🖼️ Image Tools</a>
-        <a href="index.html#pdf-tools" class="nav__link" role="menuitem">📄 PDF Tools</a>
-        <a href="about.html" class="nav__link" role="menuitem">ℹ️ About</a>
-      </div>
-      <div class="nav__actions">
-        <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle theme"><span id="themeIcon">🌙</span></button>
-        <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="navDrawer"><span></span><span></span><span></span></button>
-      </div>
+  <div class="container nav__inner">
+    <a class="brand-logo" href="index.html" aria-label="28tools Home">
+      <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="currentColor"/><rect x="13" y="14" width="22" height="28" rx="4" fill="#FFFFFF" fill-opacity="0.96"/><rect x="29" y="22" width="22" height="28" rx="4" fill="#D93829"/><path d="M19 23h10M19 29h7" stroke="#111318" stroke-width="2.8" stroke-linecap="round"/><path d="M35 33h10M35 39h10M35 45h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <span><span class="brand-number">28</span><span class="brand-name">tools</span></span>
+    </a>
+    <div class="nav__links" role="menubar">
+      <a href="index.html" class="nav__link active" role="menuitem">Home</a>
+      <a href="#pdf-tools" class="nav__link" role="menuitem">PDF Tools</a>
+      <a href="#image-tools" class="nav__link" role="menuitem">Image Tools</a>
+      <a href="about.html" class="nav__link" role="menuitem">About</a>
     </div>
-  </nav>
-  <div class="nav__drawer" id="navDrawer" role="menu" aria-label="Mobile navigation">
-    <a href="index.html" class="nav__drawer-link" role="menuitem">🏠 Home</a>
-    <a href="index.html#image-tools" class="nav__drawer-link" role="menuitem">🖼️ Image Tools</a>
-    <a href="index.html#pdf-tools" class="nav__drawer-link" role="menuitem">📄 PDF Tools</a>
-    <a href="about.html" class="nav__drawer-link" role="menuitem">ℹ️ About</a>
+    <div class="nav__actions">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+        <span id="themeIcon" style="display:inline-flex;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg></span>
+      </button>
+      <button class="hamburger" id="hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navDrawer">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </div>
+</nav>
+<div class="nav__drawer" id="navDrawer" role="menu" aria-label="Mobile navigation">
+  <a href="index.html" class="nav__drawer-link" role="menuitem">Home</a>
+  <a href="#pdf-tools" class="nav__drawer-link" role="menuitem">PDF Tools</a>
+  <a href="#image-tools" class="nav__drawer-link" role="menuitem">Image Tools</a>
+  <a href="about.html" class="nav__drawer-link" role="menuitem">About</a>
+</div>
 
   <main>
     <header class="page-hero" role="banner">
@@ -106,8 +114,7 @@
             <ul class="legal-list">
               <li><strong>HTML5 Canvas API</strong> — Image manipulation (resize, compress, crop, filter, etc.) happens in a Canvas element in your browser tab.</li>
               <li><strong>File API &amp; Blob API</strong> — Files are read from your local disk and results are written back as downloadable Blobs. No network transfer occurs.</li>
-              <li><strong>PDF.js &amp; pdf-lib</strong> — PDF operations are performed using these open-source JavaScript libraries, loaded once from a CDN, and executed locally.</li>
-              <li><strong>JSZip</strong> — Multi-file outputs are packaged into ZIP archives in memory and downloaded directly to your device.</li>
+              <li><strong>PDF.js, pdf-lib &amp; JSZip</strong> — Self-hosted open-source libraries served directly from this site and executed locally in your browser.</li>
             </ul>
             <p>At no point in this process does any file data travel over the internet to our servers — because we have no servers processing files.</p>
 
@@ -122,7 +129,7 @@
             <p>28tools loads the following external resources:</p>
             <ul class="legal-list">
               <li><strong>Google Fonts</strong> — The Inter typeface is loaded from Google Fonts (fonts.googleapis.com). Google may log this request per their own privacy policy. You can review <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google's Privacy Policy</a>.</li>
-              <li><strong>CDN Libraries</strong> — JavaScript libraries (PDF.js, pdf-lib, JSZip) are loaded from jsDelivr or cdnjs CDNs. These CDNs may log basic request metadata (IP, timestamp, resource) per their policies.</li>
+              <li><strong>Self-Hosted Libraries</strong> — JavaScript libraries (PDF.js, pdf-lib, jsPDF, JSZip) are served locally rather than from third-party CDNs. The QR Code Generator sends only the text you enter to the local <code>/api/qr</code> endpoint to render the PNG/SVG image without storing it.</li>
             </ul>
             <p>We recommend using an ad blocker or privacy browser extension if you wish to prevent these third-party connections entirely.</p>
 
@@ -184,50 +191,62 @@
   </main>
 
   <footer class="footer" role="contentinfo">
-    <div class="container">
-      <div class="footer__inner">
-        <div class="footer__brand">
-          <a class="brand-logo" href="index.html" aria-label="28tools Home"><span class="brand-number">28</span><span class="brand-name">tools</span></a>
-          <p>Free browser-based image &amp; PDF tools. No uploads, no signup, 100% private.</p>
-        </div>
-        <div class="footer__col">
-          <h4>Image Tools</h4>
-          <ul>
-            <li><a href="tools/image-compressor.html">Image Compressor</a></li>
-            <li><a href="tools/image-resizer.html">Image Resizer</a></li>
-            <li><a href="tools/image-converter.html">Image Converter</a></li>
-            <li><a href="tools/image-cropper.html">Image Cropper</a></li>
-            <li><a href="tools/image-watermark.html">Watermark Adder</a></li>
-            <li><a href="tools/exif-viewer.html">EXIF Viewer</a></li>
-          </ul>
-        </div>
-        <div class="footer__col">
-          <h4>PDF Tools</h4>
-          <ul>
-            <li><a href="tools/pdf-merger.html">PDF Merger</a></li>
-            <li><a href="tools/pdf-splitter.html">PDF Splitter</a></li>
-            <li><a href="tools/pdf-compressor.html">PDF Compressor</a></li>
-            <li><a href="tools/pdf-protect.html">PDF Protect</a></li>
-            <li><a href="tools/pdf-watermark.html">PDF Watermark</a></li>
-            <li><a href="tools/pdf-text-extractor.html">Text Extractor</a></li>
-          </ul>
-        </div>
-        <div class="footer__col">
-          <h4>Company</h4>
-          <ul>
-            <li><a href="about.html">About Us</a></li>
-            <li><a href="privacy-policy.html">Privacy Policy</a></li>
-            <li><a href="terms-of-service.html">Terms of Service</a></li>
-            <li><a href="contact.html">Contact</a></li>
-          </ul>
-        </div>
+  <div class="container">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <a class="brand-logo" href="index.html" aria-label="28tools Home">
+          <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#232833"/><rect x="13" y="14" width="22" height="28" rx="4" fill="#FFFFFF" fill-opacity="0.95"/><rect x="29" y="22" width="22" height="28" rx="4" fill="#D93829"/><path d="M19 23h10M19 29h7" stroke="#111318" stroke-width="2.8" stroke-linecap="round"/><path d="M35 33h10M35 39h10M35 45h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <span><span class="brand-number">28</span><span class="brand-name">tools</span></span>
+        </a>
+        <p>15 focused, reliable PDF and image tools built for speed and privacy. No ads, no watermarks, and no account required.</p>
       </div>
-      <div class="footer__bottom">
-        <span>© 2024 28tools. All rights reserved.</span>
-        <span>Built with ❤️ — 100% client-side, zero uploads</span>
+      <div class="footer__col">
+        <h4>PDF Tools</h4>
+        <ul>
+          <li><a href="tools/pdf-merger.html">Merge PDF</a></li>
+          <li><a href="tools/pdf-splitter.html">Split PDF</a></li>
+          <li><a href="tools/pdf-compressor.html">Compress PDF</a></li>
+          <li><a href="tools/pdf-organize.html">Organize PDF</a></li>
+          <li><a href="tools/pdf-sign.html">Sign & Annotate PDF</a></li>
+          <li><a href="tools/pdf-protect.html">Protect PDF</a></li>
+          <li><a href="tools/pdf-unlock.html">Unlock PDF</a></li>
+          <li><a href="tools/pdf-to-image.html">PDF to Images</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Image &amp; Utility</h4>
+        <ul>
+          <li><a href="tools/image-to-pdf.html">Images to PDF</a></li>
+          <li><a href="tools/image-compressor.html">Image Compressor</a></li>
+          <li><a href="tools/image-resizer.html">Image Resizer</a></li>
+          <li><a href="tools/image-cropper.html">Image Cropper</a></li>
+          <li><a href="tools/image-converter.html">Image Converter</a></li>
+          <li><a href="tools/passport-photo.html">Passport Photo Maker</a></li>
+          <li><a href="tools/qr-generator.html">QR Code Generator</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Site</h4>
+        <ul>
+          <li><a href="index.html">All 15 Tools</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="privacy-policy.html">Privacy Policy</a></li>
+          <li><a href="terms-of-service.html">Terms of Service</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
       </div>
     </div>
-  </footer>
+    <div class="footer__bottom">
+      <span>© 2026 28tools. Free, fast, browser-first utilities.</span>
+      <div class="footer__legal-links">
+        <a href="about.html">About</a>
+        <a href="privacy-policy.html">Privacy</a>
+        <a href="terms-of-service.html">Terms</a>
+        <a href="contact.html">Contact</a>
+      </div>
+    </div>
+  </div>
+</footer>
 
   <script src="js/main.js" defer></script>
 </body>

@@ -15,8 +15,6 @@ const vendorMounts = [
   ['/vendor/pdfjs', 'node_modules/pdfjs-dist/build'],
   ['/vendor/jszip', 'node_modules/jszip/dist'],
   ['/vendor/jspdf', 'node_modules/jspdf/dist'],
-  ['/vendor/exifr', 'node_modules/exifr/dist'],
-  ['/vendor/marked', 'node_modules/marked/lib'],
   ['/vendor/pdf-encrypt', 'node_modules/@pdfsmaller/pdf-encrypt-lite/dist'],
 ];
 

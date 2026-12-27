@@ -1,28 +1,90 @@
-﻿<!DOCTYPE html><html lang="en" data-theme="light"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Image to PDF Converter — 28tools</title>
-<meta name="description" content="Convert JPG, PNG, WebP images to PDF online free. Combine multiple images into one PDF document."><meta name="keywords" content="image to pdf,jpg to pdf,png to pdf,convert image to pdf free">
-<meta property="og:title" content="Image to PDF Converter"><meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css">
-<link rel="icon" type="image/png" href="../assets/images/favicon.png">
-<link rel="apple-touch-icon" href="../assets/images/favicon.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Image to PDF Converter","applicationCategory":"MultimediaApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-</head><body>
-<nav class="nav"><div class="container nav__inner">
-<a class="brand-logo" href="../index.html" aria-label="28tools Home"><span class="brand-number">28</span><span class="brand-name">tools</span></a>
-<div class="nav__links"><a href="../index.html" class="nav__link">🏠 Home</a><a href="../index.html#image-tools" class="nav__link">🖼️ Image Tools</a><a href="../index.html#pdf-tools" class="nav__link">📄 PDF Tools</a></div>
-<div class="nav__actions"><button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"><span id="themeIcon">🌙</span></button><button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button></div>
-</div></nav>
-<div class="nav__drawer" id="navDrawer"><a href="../index.html" class="nav__drawer-link">🏠 Home</a><a href="../index.html#image-tools" class="nav__drawer-link">🖼️ Image Tools</a><a href="../index.html#pdf-tools" class="nav__drawer-link">📄 PDF Tools</a></div>
-<main class="tool-page"><div class="container">
-<nav class="tool-breadcrumb"><a href="../index.html">Home</a><span class="tool-breadcrumb__sep">›</span><a href="../index.html#pdf-tools">PDF Tools</a><span class="tool-breadcrumb__sep">›</span><span>Image to PDF Converter</span></nav>
-<div class="tool-title-row"><div class="tool-title-icon" style="background:transparent"><svg class="tool-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="5" width="26" height="26" rx="3" fill="var(--icon-frame)"/><rect x="8" y="9" width="18" height="18" rx="2" fill="var(--icon-frame-inner)"/><path d="M10 23 L15 14 L20 20 L22 16 L26 23Z" fill="var(--icon-paper-edge)" opacity="0.55"/><rect x="38" y="5" width="20" height="26" rx="3" fill="var(--icon-paper)"/><path d="M51 5 L58 12 L51 12Z" fill="var(--icon-fold)"/><circle cx="46" cy="46" r="11" fill="var(--icon-cyan)"/><path d="M46 40 L46 52" stroke="white" stroke-width="2.2" stroke-linecap="round"/><path d="M41 45 L46 40 L51 45" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><line x1="41" y1="52" x2="51" y2="52" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div><div><h1>Image to PDF Converter</h1><p>Convert one or multiple images to a single PDF — drag to reorder pages</p></div></div>
-<div class="upload-zone" id="uploadZone">
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image to PDF Converter – JPG, PNG & WebP to PDF | 28tools</title>
+  <meta name="description" content="Convert JPG, PNG, and WebP photos into a neat multi-page PDF. Drag to reorder, rotate images, choose A4, Letter, or Fit page sizes and margins—free & private.">
+  <meta name="keywords" content="image to pdf, jpg to pdf, png to pdf, combine photos into pdf, pictures to pdf free">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="28tools">
+  <meta property="og:title" content="Image to PDF Converter – JPG, PNG & WebP to PDF | 28tools">
+  <meta property="og:description" content="Convert JPG, PNG, and WebP photos into a neat multi-page PDF. Drag to reorder, rotate images, choose A4, Letter, or Fit page sizes and margins—free & private.">
+  <meta property="og:url" content="">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Image to PDF Converter – JPG, PNG & WebP to PDF | 28tools">
+  <meta name="twitter:description" content="Convert JPG, PNG, and WebP photos into a neat multi-page PDF. Drag to reorder, rotate images, choose A4, Letter, or Fit page sizes and margins—free & private.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <link rel="icon" type="image/png" href="../assets/images/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/images/favicon.png">
+  <meta name="theme-color" content="#101216">
+  <script>(function(){try{var u=window.location.origin+window.location.pathname;var c=document.querySelector('link[rel="canonical"]');if(c)c.href=u;var o=document.querySelector('meta[property="og:url"]');if(o)o.content=u;}catch(e){}})();</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Images to PDF – 28tools","applicationCategory":"UtilitiesApplication","operatingSystem":"All","description":"Convert JPG, PNG, and WebP photos into a neat multi-page PDF. Drag to reorder, rotate images, choose A4, Letter, or Fit page sizes and margins—free & private.","featureList":["Multi-Format Input","Page Size & Margins","Visual Reorder & Rotate","Fast Local Export"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"../index.html"},{"@type":"ListItem","position":2,"name":"Image & Utility Tools","item":"../index.html#image-tools"},{"@type":"ListItem","position":3,"name":"Images to PDF","item":"image-to-pdf.html"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I combine both JPG and PNG files into one PDF?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add any mix of JPG, PNG, and WebP images and they will merge seamlessly into one PDF."}},{"@type":"Question","name":"Will there be a watermark on my generated PDF?","acceptedAnswer":{"@type":"Answer","text":"Never. Every PDF created on 28tools is 100% clean and watermark-free."}},{"@type":"Question","name":"What page size should I use for printing?","acceptedAnswer":{"@type":"Answer","text":"Choose A4 in most countries (including India and Europe) or US Letter in North America."}},{"@type":"Question","name":"Are my photos uploaded to a server?","acceptedAnswer":{"@type":"Answer","text":"No. All PDF generation runs locally in your browser."}}]}]}</script>
+</head>
+<body>
+<nav class="nav" role="navigation" aria-label="Main navigation">
+  <div class="container nav__inner">
+    <a class="brand-logo" href="../index.html" aria-label="28tools Home">
+      <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="currentColor"/><rect x="13" y="14" width="22" height="28" rx="4" fill="#FFFFFF" fill-opacity="0.96"/><rect x="29" y="22" width="22" height="28" rx="4" fill="#D93829"/><path d="M19 23h10M19 29h7" stroke="#111318" stroke-width="2.8" stroke-linecap="round"/><path d="M35 33h10M35 39h10M35 45h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <span><span class="brand-number">28</span><span class="brand-name">tools</span></span>
+    </a>
+    <div class="nav__links" role="menubar">
+      <a href="../index.html" class="nav__link" role="menuitem">Home</a>
+      <a href="../index.html#pdf-tools" class="nav__link" role="menuitem">PDF Tools</a>
+      <a href="../index.html#image-tools" class="nav__link" role="menuitem">Image Tools</a>
+      <a href="../about.html" class="nav__link" role="menuitem">About</a>
+    </div>
+    <div class="nav__actions">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+        <span id="themeIcon" style="display:inline-flex;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg></span>
+      </button>
+      <button class="hamburger" id="hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navDrawer">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</nav>
+<div class="nav__drawer" id="navDrawer" role="menu" aria-label="Mobile navigation">
+  <a href="../index.html" class="nav__drawer-link" role="menuitem">Home</a>
+  <a href="../index.html#pdf-tools" class="nav__drawer-link" role="menuitem">PDF Tools</a>
+  <a href="../index.html#image-tools" class="nav__drawer-link" role="menuitem">Image Tools</a>
+  <a href="../about.html" class="nav__drawer-link" role="menuitem">About</a>
+</div>
+
+<main class="tool-page">
+  <div class="container">
+    <nav class="tool-breadcrumb" aria-label="Breadcrumb">
+      <a href="../index.html">Home</a>
+      <span class="tool-breadcrumb__sep" aria-hidden="true">/</span>
+      <a href="../index.html#image-tools">Image & Utility Tools</a>
+      <span class="tool-breadcrumb__sep" aria-hidden="true">/</span>
+      <span>Images to PDF</span>
+    </nav>
+
+    <header class="tool-title-row">
+      <div class="tool-title-icon tool-title-icon--img"><svg class="t-icon t-icon--lg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="6" y="9" width="22" height="22" rx="3.5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2.2"/><circle cx="13" cy="16" r="2.2" fill="currentColor"/><path d="m8 27 5.5-5.5 4 4 3.5-3.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="15" width="20" height="26" rx="3.5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="2.2"/><path d="M27 24h10M27 30h10M27 35h6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></div>
+      <div>
+        <h1>Images to PDF</h1>
+        <p>Combine JPG, PNG, and WebP images into a clean, print-ready PDF document. Drag to reorder, rotate photos, and choose A4, Letter, or Fit sizes with margins.</p>
+        <div class="tool-title-meta">
+          <span>Image · A4 / Letter</span>
+          <span aria-hidden="true">·</span>
+          <span>Free &amp; no watermark</span>
+          <span aria-hidden="true">·</span>
+          <span>Private browser processing</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="upload-zone" id="uploadZone">
 <input type="file" id="fileInput" class="upload-zone__input" accept="application/pdf" multiple>
-<span class="upload-zone__icon">📄</span>
+<div class="upload-zone__icon-wrap upload-zone__icon-wrap--img"><svg class="t-icon t-icon--lg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="6" y="9" width="22" height="22" rx="3.5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2.2"/><circle cx="13" cy="16" r="2.2" fill="currentColor"/><path d="m8 27 5.5-5.5 4 4 3.5-3.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="15" width="20" height="26" rx="3.5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="2.2"/><path d="M27 24h10M27 30h10M27 35h6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></div>
 <div class="upload-zone__title">Drop PDF file(s) here or click to upload</div>
 <div class="upload-zone__subtitle">PDF files only — Max 50MB each</div>
 <div class="upload-zone__formats"><span class="format-tag">PDF</span></div>
@@ -31,34 +93,195 @@
 <div id="workspace" style="display:none;margin-top:24px">
 <div class="tool-workspace tool-workspace--split">
 <div class="settings-panel" id="settingsPanel">
-<div class="settings-panel__title">⚙️ Settings</div>
+<div class="settings-panel__title">Settings</div>
 <div id="toolControls">
 <p class="text-muted" style="font-size:.9rem">Load a PDF to see options.</p>
 </div>
 <div class="progress-bar" id="progressBar" style="display:none"><div class="progress-bar__fill" id="progressFill"></div></div>
-<button class="btn btn--primary w-full" id="processBtn" style="margin-top:16px">▶ Process PDF</button>
+<button class="btn btn--primary w-full" id="processBtn" style="margin-top:16px">Process PDF</button>
 </div>
 <div>
 <div class="preview-panel">
 <div class="preview-panel__header"><span class="preview-panel__title">Preview / Output</span><span id="sizeInfo" class="text-muted" style="font-size:.85rem"></span></div>
 <div id="previewBody" style="padding:20px;min-height:280px;overflow:auto"><span style="color:var(--clr-text-faint);font-size:.9rem">Upload a PDF to begin</span></div>
 </div>
-<div id="downloadArea" style="display:none;margin-top:16px"><button class="btn btn--primary w-full" id="downloadBtn">⬇️ Download Result</button></div>
+<div id="downloadArea" style="display:none;margin-top:16px"><button class="btn btn--primary w-full" id="downloadBtn">Download Result</button></div>
 </div>
 </div>
 </div>
-<section class="how-to-section"><h2>How to Use</h2>
-<div class="how-to-steps">
-<div class="step-card"><div class="step-card__num">1</div><h4>Upload PDF</h4><p>Drop or select your PDF file. All processing happens in your browser.</p></div>
-<div class="step-card"><div class="step-card__num">2</div><h4>Configure</h4><p>Adjust tool settings in the panel to get the output you need.</p></div>
-<div class="step-card"><div class="step-card__num">3</div><h4>Download</h4><p>Click Process and download your result PDF instantly.</p></div>
-</div>
-<div class="faq"><h3 style="margin-bottom:16px">FAQ</h3>
-<div class="faq__item"><button class="faq__q" aria-expanded="false">Are PDFs uploaded to a server? <span class="faq__icon">▾</span></button><div class="faq__a">No. All PDF processing uses the pdf-lib.js and PDF.js libraries running in your browser. Files never leave your device.</div></div>
-<div class="faq__item"><button class="faq__q" aria-expanded="false">What is the max PDF size? <span class="faq__icon">▾</span></button><div class="faq__a">The tool supports PDFs up to 50MB. Larger files may take a few seconds depending on your device speed.</div></div>
-<div class="faq__item"><button class="faq__q" aria-expanded="false">Is the original PDF modified? <span class="faq__icon">▾</span></button><div class="faq__a">No. A new PDF is always created as output. Your original file is never modified.</div></div>
-</div></section>
-</div></main>
-<footer class="footer"><div class="container"><div class="footer__bottom"><span>© 2024 28tools</span><a class="brand-logo" href="../index.html" aria-label="28tools Home"><span class="brand-number">28</span><span class="brand-name">tools</span></a></div></div></footer>
-<script src="../js/main.js" defer></script><script src="../js/tools/image-to-pdf.js" defer></script>
-</body></html>
+
+    <article class="seo-content" aria-labelledby="about-tool-heading">
+      <div class="seo-intro">
+        <h2 id="about-tool-heading">Turn Photos and Scans into One Clean PDF Document</h2>
+        <p>Submitting photographed assignments, ID proofs, or receipts works best as a single organized PDF. 28tools Images to PDF lets you load multiple images at once, reorder pages visually, rotate sideways shots, set A4, US Letter, or exact-fit sizing, and download a polished PDF instantly.</p>
+      </div>
+
+      <h2 class="seo-section-title">How to use Images to PDF</h2>
+      <div class="seo-steps">
+        <div class="seo-step">
+          <div class="seo-step__num">01.</div>
+          <h3>Add Your Images</h3>
+          <p>Upload JPG, PNG, or WebP files—single photos or entire multi-page batches.</p>
+        </div>
+        <div class="seo-step">
+          <div class="seo-step__num">02.</div>
+          <h3>Arrange & Page Setup</h3>
+          <p>Drag thumbnails into order, rotate individual images, and choose page size, orientation, and margins.</p>
+        </div>
+        <div class="seo-step">
+          <div class="seo-step__num">03.</div>
+          <h3>Build & Download PDF</h3>
+          <p>Click convert to package every image into one clean PDF ready for emailing or uploading.</p>
+        </div>
+      </div>
+
+      <h2 class="seo-section-title">Key features</h2>
+      <div class="seo-features">
+        <div class="seo-feature">
+          <h3>Multi-Format Input</h3>
+          <p>Mix JPG, PNG, and WebP photos freely in a single PDF document without pre-converting.</p>
+        </div>
+        <div class="seo-feature">
+          <h3>Page Size & Margins</h3>
+          <p>Choose standard A4, US Letter, or Auto-Fit to image dimensions with clean white margins.</p>
+        </div>
+        <div class="seo-feature">
+          <h3>Visual Reorder & Rotate</h3>
+          <p>Sort pages in the exact sequence needed and fix sideways smartphone scans easily.</p>
+        </div>
+        <div class="seo-feature">
+          <h3>Fast Local Export</h3>
+          <p>Creates your PDF right in the browser with no watermarks, signup, or upload delays.</p>
+        </div>
+      </div>
+
+      <h2 class="seo-section-title">Frequently asked questions</h2>
+      <div class="faq">
+        <div class="faq__item">
+          <button class="faq__q" type="button" aria-expanded="false">
+            <span>Can I combine both JPG and PNG files into one PDF?</span>
+            <span class="faq__icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          </button>
+          <div class="faq__a">Yes. Add any mix of JPG, PNG, and WebP images and they will merge seamlessly into one PDF.</div>
+        </div>
+        <div class="faq__item">
+          <button class="faq__q" type="button" aria-expanded="false">
+            <span>Will there be a watermark on my generated PDF?</span>
+            <span class="faq__icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          </button>
+          <div class="faq__a">Never. Every PDF created on 28tools is 100% clean and watermark-free.</div>
+        </div>
+        <div class="faq__item">
+          <button class="faq__q" type="button" aria-expanded="false">
+            <span>What page size should I use for printing?</span>
+            <span class="faq__icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          </button>
+          <div class="faq__a">Choose A4 in most countries (including India and Europe) or US Letter in North America.</div>
+        </div>
+        <div class="faq__item">
+          <button class="faq__q" type="button" aria-expanded="false">
+            <span>Are my photos uploaded to a server?</span>
+            <span class="faq__icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          </button>
+          <div class="faq__a">No. All PDF generation runs locally in your browser.</div>
+        </div>
+      </div>
+
+      <section class="related-tools" aria-labelledby="related-heading">
+        <h2 class="seo-section-title" id="related-heading">Related tools</h2>
+        <div class="related-tools__grid">
+        <a class="related-card" href="pdf-to-image.html">
+          <div class="related-card__icon related-card__icon--pdf"><svg class="t-icon t-icon--sm" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="6" y="8" width="20" height="26" rx="3" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="2.1"/><path d="M11 16h10M11 22h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.65"/><rect x="19" y="18" width="23" height="22" rx="3.5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2.2"/><circle cx="26" cy="25" r="2.3" fill="currentColor"/><path d="m21 36 6.5-6.5 4.5 4.5 3.5-3.5 4.5 5.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div>
+            <div class="related-card__title">PDF to Images</div>
+            <div class="related-card__desc">PDF · 72–300 DPI</div>
+          </div>
+        </a>
+        <a class="related-card" href="pdf-compressor.html">
+          <div class="related-card__icon related-card__icon--pdf"><svg class="t-icon t-icon--sm" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="4" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2"/><path d="M18 21h12M18 27h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M24 4v6m0 0-3-3m3 3 3-3M24 44v-6m0 0-3 3m3-3 3 3M4 24h6m0 0-3-3m3 3-3 3M44 24h-6m0 0 3-3m-3 3 3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div>
+            <div class="related-card__title">Compress PDF</div>
+            <div class="related-card__desc">PDF · Optimize</div>
+          </div>
+        </a>
+        <a class="related-card" href="image-compressor.html">
+          <div class="related-card__icon related-card__icon--img"><svg class="t-icon t-icon--sm" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="11" y="11" width="26" height="26" rx="4.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2"/><circle cx="19" cy="19.5" r="2.4" fill="currentColor"/><path d="m14 32 7-7 4.5 4.5 3.5-3.5 5 6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="m6 6 5.5 5.5m0 0V7.5m0 4H7.5M42 6l-5.5 5.5m0 0V7.5m0 4h4M6 42l5.5-5.5m0 0v4m0-4H7.5M42 42l-5.5-5.5m0 0v4m0-4h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div>
+            <div class="related-card__title">Image Compressor</div>
+            <div class="related-card__desc">Image · Target KB</div>
+          </div>
+        </a>
+        <a class="related-card" href="passport-photo.html">
+          <div class="related-card__icon related-card__icon--img"><svg class="t-icon t-icon--sm" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="9" y="6" width="30" height="36" rx="4" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2.2"/><circle cx="24" cy="20" r="6" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.2"/><path d="M14.5 36.5c1.6-5.2 5.2-7.5 9.5-7.5s7.9 2.3 9.5 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6 12V6h6M42 12V6h-6M6 36v6h6M42 36v6h-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/></svg></div>
+          <div>
+            <div class="related-card__title">Passport Photo Maker</div>
+            <div class="related-card__desc">ID · Print Sheet</div>
+          </div>
+        </a>
+        </div>
+      </section>
+    </article>
+  </div>
+</main>
+
+<footer class="footer" role="contentinfo">
+  <div class="container">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <a class="brand-logo" href="../index.html" aria-label="28tools Home">
+          <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#232833"/><rect x="13" y="14" width="22" height="28" rx="4" fill="#FFFFFF" fill-opacity="0.95"/><rect x="29" y="22" width="22" height="28" rx="4" fill="#D93829"/><path d="M19 23h10M19 29h7" stroke="#111318" stroke-width="2.8" stroke-linecap="round"/><path d="M35 33h10M35 39h10M35 45h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <span><span class="brand-number">28</span><span class="brand-name">tools</span></span>
+        </a>
+        <p>15 focused, reliable PDF and image tools built for speed and privacy. No ads, no watermarks, and no account required.</p>
+      </div>
+      <div class="footer__col">
+        <h4>PDF Tools</h4>
+        <ul>
+          <li><a href="../tools/pdf-merger.html">Merge PDF</a></li>
+          <li><a href="../tools/pdf-splitter.html">Split PDF</a></li>
+          <li><a href="../tools/pdf-compressor.html">Compress PDF</a></li>
+          <li><a href="../tools/pdf-organize.html">Organize PDF</a></li>
+          <li><a href="../tools/pdf-sign.html">Sign & Annotate PDF</a></li>
+          <li><a href="../tools/pdf-protect.html">Protect PDF</a></li>
+          <li><a href="../tools/pdf-unlock.html">Unlock PDF</a></li>
+          <li><a href="../tools/pdf-to-image.html">PDF to Images</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Image &amp; Utility</h4>
+        <ul>
+          <li><a href="../tools/image-to-pdf.html">Images to PDF</a></li>
+          <li><a href="../tools/image-compressor.html">Image Compressor</a></li>
+          <li><a href="../tools/image-resizer.html">Image Resizer</a></li>
+          <li><a href="../tools/image-cropper.html">Image Cropper</a></li>
+          <li><a href="../tools/image-converter.html">Image Converter</a></li>
+          <li><a href="../tools/passport-photo.html">Passport Photo Maker</a></li>
+          <li><a href="../tools/qr-generator.html">QR Code Generator</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h4>Site</h4>
+        <ul>
+          <li><a href="../index.html">All 15 Tools</a></li>
+          <li><a href="../about.html">About</a></li>
+          <li><a href="../privacy-policy.html">Privacy Policy</a></li>
+          <li><a href="../terms-of-service.html">Terms of Service</a></li>
+          <li><a href="../contact.html">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__bottom">
+      <span>© 2026 28tools. Free, fast, browser-first utilities.</span>
+      <div class="footer__legal-links">
+        <a href="../about.html">About</a>
+        <a href="../privacy-policy.html">Privacy</a>
+        <a href="../terms-of-service.html">Terms</a>
+        <a href="../contact.html">Contact</a>
+      </div>
+    </div>
+  </div>
+</footer>
+<script src="../js/main.js" defer></script>
+<script src="../js/tools/image-to-pdf.js" defer></script>
+</body>
+</html>
