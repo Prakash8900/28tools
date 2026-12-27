@@ -24,10 +24,15 @@
     <p class="text-muted" style="font-size:.82rem;margin-bottom:8px;">Drag to reorder files. Optional page range per file (e.g. <code>1-3, 5, odd</code>).</p>
     <div id="fileListArea" class="file-list"></div>`;
 
+  function clearMergedOutput() {
+    window._mergedPdf = null;
+    downloadArea.style.display = 'none';
+  }
+
   document.getElementById('addMoreMerge').addEventListener('click', () => fileInput.click());
-  document.getElementById('sortAZ').addEventListener('click', () => { files.sort((a, b) => a.file.name.localeCompare(b.file.name)); renderList(); });
-  document.getElementById('reverseMerge').addEventListener('click', () => { files.reverse(); renderList(); });
-  document.getElementById('clearMerge').addEventListener('click', () => { files = []; renderList(); });
+  document.getElementById('sortAZ').addEventListener('click', () => { files.sort((a, b) => a.file.name.localeCompare(b.file.name)); clearMergedOutput(); renderList(); });
+  document.getElementById('reverseMerge').addEventListener('click', () => { files.reverse(); clearMergedOutput(); renderList(); });
+  document.getElementById('clearMerge').addEventListener('click', () => { files = []; clearMergedOutput(); renderList(); });
 
   async function loadFiles(fileList) {
     const pdfs = fileList.filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
@@ -58,6 +63,7 @@
         ProCore.toast(`Skipped ${file.name}: ${err.message}`, 'error');
       }
     }
+    clearMergedOutput();
     renderList();
   }
 
@@ -82,7 +88,7 @@
       .join('');
 
     previewBody.innerHTML = files.length
-      ? `<div class="pdf-thumb-grid">${files
+      ? `${files.length === 1 ? `<div class="status-msg status-msg--info" style="margin-bottom:10px;">ℹ️ 1 PDF added. Add at least 1 more PDF, then click <strong>Merge PDFs</strong> to get the Download button.</div>` : ''}<div class="pdf-thumb-grid">${files
           .map(
             (item, i) => `
           <div class="pdf-thumb-card" style="cursor:default;">
@@ -98,10 +104,17 @@
       : `<div class="status-msg status-msg--info">ℹ️ Add 2 or more PDF files to merge.</div>`;
 
     area.querySelectorAll('[data-range]').forEach((inp) => {
-      inp.addEventListener('input', (e) => { files[parseInt(e.target.dataset.range, 10)].range = e.target.value; });
+      inp.addEventListener('input', (e) => {
+        files[parseInt(e.target.dataset.range, 10)].range = e.target.value;
+        clearMergedOutput();
+      });
     });
     area.querySelectorAll('[data-del]').forEach((btn) => {
-      btn.addEventListener('click', (e) => { files.splice(parseInt(e.currentTarget.dataset.del, 10), 1); renderList(); });
+      btn.addEventListener('click', (e) => {
+        files.splice(parseInt(e.currentTarget.dataset.del, 10), 1);
+        clearMergedOutput();
+        renderList();
+      });
     });
     area.querySelectorAll('.file-item[draggable]').forEach((el) => {
       const idx = parseInt(el.dataset.idx, 10);
@@ -122,11 +135,13 @@
   processBtn.textContent = '🔗 Merge PDFs';
   processBtn.addEventListener('click', async () => {
     if (files.length < 2) {
+      previewBody.innerHTML = `<div class="status-msg status-msg--warning">⚠️ Add at least 2 PDF files to merge. Tap <strong>Add PDFs</strong> to select another PDF.</div>`;
       ProCore.toast('Add at least 2 PDF files to merge', 'warning');
       return;
     }
     processBtn.disabled = true;
     processBtn.innerHTML = '<span class="spinner"></span> Merging…';
+    clearMergedOutput();
     try {
       const { PDFDocument } = await ProCore.loadPDFLib();
       const merged = await PDFDocument.create();
@@ -134,6 +149,9 @@
         ProCore.setProgress(previewBody, ((i + 1) / files.length) * 100, `Merging ${files[i].file.name}…`);
         const src = await PDFDocument.load(files[i].bytes, { ignoreEncryption: true });
         const indices = ProCore.parsePageRanges(files[i].range, src.getPageCount(), { preserveOrder: true });
+        if (!indices.length) {
+          throw new Error(`No valid pages matched range "${files[i].range}" in ${files[i].file.name}`);
+        }
         const copied = await merged.copyPages(src, indices);
         copied.forEach((p) => merged.addPage(p));
       }
@@ -147,10 +165,12 @@
           <div class="pro-stat-box"><div class="pro-stat-box__val">${total}</div><div class="pro-stat-box__lbl">Total Pages</div></div>
           <div class="pro-stat-box"><div class="pro-stat-box__val">${ProCore.formatBytes(blob.size)}</div><div class="pro-stat-box__lbl">Output Size</div></div>
         </div>
-        <div class="status-msg status-msg--success">✅ Merged ${files.length} PDFs into 1 clean document (${total} pages).</div>`;
+        <div class="status-msg status-msg--success">✅ Merged ${files.length} PDFs into 1 clean document (${total} pages). Click <strong>Download Merged PDF</strong> below.</div>`;
       sizeInfo.textContent = `Merged · ${total} pages · ${ProCore.formatBytes(blob.size)}`;
+      downloadBtn.textContent = '⬇️ Download Merged PDF';
+      downloadBtn.className = 'btn btn--success w-full';
       downloadArea.style.display = '';
-      ProCore.toast(`Merged ${total} pages!`, 'success');
+      ProCore.toast(`Merged ${total} pages! Ready to download.`, 'success');
     } catch (err) {
       previewBody.innerHTML = `<div class="status-msg status-msg--error">❌ Merge failed: ${ProCore.escapeHtml(err.message)}</div>`;
     } finally {

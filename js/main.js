@@ -787,6 +787,391 @@ function initAds() {
 }
 
 /* ============================================================
+   DEDICATED MOBILE APP SHELL (<= 767px)
+   Desktop/laptop views stay completely untouched.
+   ============================================================ */
+function initMobileShell() {
+  const path = window.location.pathname;
+  const isToolPage = /\/tools\/[^/]+\.html$/i.test(path);
+  const fileName = path.split('/').pop() || 'index.html';
+  const isHomePage = !isToolPage && (fileName === 'index.html' || fileName === '');
+  const toolSlug = isToolPage ? fileName.replace(/\.html$/i, '') : '';
+
+  document.body.dataset.page = isToolPage ? 'tool' : isHomePage ? 'home' : 'info';
+  if (toolSlug) document.body.dataset.tool = toolSlug;
+
+  const prefix = isToolPage ? '../' : '';
+  const navInner = document.querySelector('.nav__inner');
+  const themeActions = document.querySelector('.nav__actions');
+
+  // 1. Mobile Tool Top App Bar (Back Arrow + Centered Tool Title + Theme)
+  if (isToolPage && navInner && !document.querySelector('.m-appbar-back')) {
+    const titleText =
+      document.querySelector('.tool-title-row h1')?.textContent.trim() ||
+      document.title.split('–')[0].trim() ||
+      '28tools';
+
+    const back = document.createElement('a');
+    back.className = 'm-appbar-back';
+    back.href = prefix + 'index.html';
+    back.setAttribute('aria-label', 'Back to all tools');
+    back.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'm-appbar-title';
+    titleEl.textContent = titleText;
+
+    navInner.insertBefore(back, navInner.firstChild);
+    if (themeActions) navInner.insertBefore(titleEl, themeActions);
+    else navInner.appendChild(titleEl);
+  }
+
+  // 2. Mobile Fixed Bottom Tab Bar (Home / PDF / Image / About)
+  if (!document.querySelector('.m-bottom-nav')) {
+    const bnav = document.createElement('nav');
+    bnav.className = 'm-bottom-nav';
+    bnav.setAttribute('aria-label', 'Mobile quick navigation');
+    const homeHref = prefix + 'index.html';
+    const pdfHref = isHomePage ? '#pdf-tools' : prefix + 'index.html#pdf-tools';
+    const imgHref = isHomePage ? '#image-tools' : prefix + 'index.html#image-tools';
+    const aboutHref = prefix + 'about.html';
+
+    bnav.innerHTML = `
+      <a class="m-bottom-nav__item${isHomePage ? ' active' : ''}" href="${homeHref}" data-mtab="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+        <span>Tools</span>
+      </a>
+      <a class="m-bottom-nav__item m-bottom-nav__item--pdf" href="${pdfHref}" data-mtab="pdf">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+        <span>PDF</span>
+      </a>
+      <a class="m-bottom-nav__item m-bottom-nav__item--img" href="${imgHref}" data-mtab="image">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L7 20"/></svg>
+        <span>Image</span>
+      </a>
+      <a class="m-bottom-nav__item${fileName === 'about.html' ? ' active' : ''}" href="${aboutHref}" data-mtab="about">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <span>About</span>
+      </a>`;
+    document.body.appendChild(bnav);
+    document.body.classList.add('m-has-bottom-bar');
+
+    if (isHomePage) {
+      bnav.querySelectorAll('[data-mtab="home"], [data-mtab="pdf"], [data-mtab="image"]').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const tab = link.dataset.mtab;
+          const filterVal = tab === 'home' ? 'all' : tab;
+          const chip = document.querySelector(`.chip[data-filter="${filterVal}"]`);
+          if (chip) {
+            e.preventDefault();
+            chip.click();
+            bnav.querySelectorAll('.m-bottom-nav__item').forEach((it) => it.classList.remove('active'));
+            link.classList.add('active');
+            const target = tab === 'pdf'
+              ? document.getElementById('pdf-tools')
+              : tab === 'image'
+                ? document.getElementById('image-tools')
+                : null;
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            else window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+      });
+    }
+  }
+
+  if (!isToolPage) return;
+
+  const mqMobile = window.matchMedia('(max-width: 767px)');
+  const workspace = document.getElementById('workspace');
+  const isVisible = (el) => {
+    if (!el) return false;
+    return window.getComputedStyle(el).display !== 'none';
+  };
+
+  // Helper: create bottom action dock once
+  function ensureDock() {
+    let dock = document.querySelector('.m-action-dock');
+    if (!dock) {
+      dock = document.createElement('div');
+      dock.className = 'm-action-dock';
+      dock.setAttribute('role', 'region');
+      dock.setAttribute('aria-label', 'Quick tool actions');
+      document.body.appendChild(dock);
+    }
+    return dock;
+  }
+
+  function cleanLabel(str) {
+    return String(str || '')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  // Case A: QR Code Generator (preview pinned on top + PNG / SVG bottom dock)
+  if (toolSlug === 'qr-generator') {
+    const pngBtn = document.getElementById('dlPngBtn');
+    const svgBtn = document.getElementById('dlSvgBtn');
+    if (pngBtn && svgBtn) {
+      const dock = ensureDock();
+      const dPng = document.createElement('button');
+      dPng.type = 'button';
+      dPng.className = 'btn btn--primary';
+      dPng.textContent = 'Download PNG';
+      dPng.addEventListener('click', () => pngBtn.click());
+
+      const dSvg = document.createElement('button');
+      dSvg.type = 'button';
+      dSvg.className = 'btn btn--success';
+      dSvg.textContent = 'Vector SVG';
+      dSvg.addEventListener('click', () => svgBtn.click());
+
+      dock.appendChild(dPng);
+      dock.appendChild(dSvg);
+      const syncQr = () => {
+        document.body.classList.toggle('m-dock-active', mqMobile.matches);
+      };
+      mqMobile.addEventListener?.('change', syncQr);
+      syncQr();
+    }
+    return;
+  }
+
+  // Case B: Organize PDF (Add PDF + Save Organized PDF bottom dock)
+  if (toolSlug === 'pdf-organize' && workspace) {
+    const addBtn = document.getElementById('addMoreBtn');
+    const saveBtn = document.getElementById('saveOrgBtn');
+    const orgCount = document.getElementById('orgCount');
+    const orgGrid = document.getElementById('orgGrid');
+    if (orgCount && orgGrid && orgGrid.parentElement) {
+      orgGrid.parentElement.insertBefore(orgCount, orgGrid);
+    }
+    const dock = ensureDock();
+    if (addBtn) {
+      const dAdd = document.createElement('button');
+      dAdd.type = 'button';
+      dAdd.className = 'btn m-dock-secondary';
+      dAdd.textContent = '+ Add PDF';
+      dAdd.addEventListener('click', () => addBtn.click());
+      dock.appendChild(dAdd);
+    }
+    if (saveBtn) {
+      const dSave = document.createElement('button');
+      dSave.type = 'button';
+      dSave.className = 'btn btn--primary';
+      dSave.addEventListener('click', () => saveBtn.click());
+      dock.appendChild(dSave);
+      const syncOrg = () => {
+        const active = mqMobile.matches && isVisible(workspace);
+        document.body.classList.toggle('m-dock-active', active);
+        dSave.textContent = cleanLabel(saveBtn.textContent) || 'Save PDF';
+        dSave.disabled = saveBtn.disabled;
+      };
+      new MutationObserver(syncOrg).observe(workspace, { attributes: true, attributeFilter: ['style', 'class'] });
+      new MutationObserver(syncOrg).observe(saveBtn, { childList: true, characterData: true, subtree: true, attributes: true });
+      mqMobile.addEventListener?.('change', syncOrg);
+      syncOrg();
+    }
+    return;
+  }
+
+  // Case C: Split-workspace tools (11 standard + pdf-sign) & image-cropper
+  // Keep BOTH Settings and Preview visible at all times on mobile so no setting is ever hidden!
+  // The segmented bar acts as a sticky quick-jump bar with smooth scroll & active highlight.
+  const split = document.querySelector('.tool-workspace--split');
+  let jumpToMobileSection = null;
+
+  if (split && split.children.length >= 2) {
+    const controlsPane = split.children[0];
+    const previewPane = split.children[1];
+    const isSign = toolSlug === 'pdf-sign';
+
+    const tabsBar = document.createElement('div');
+    tabsBar.className = 'm-ws-tabs';
+    tabsBar.setAttribute('role', 'tablist');
+    tabsBar.setAttribute('aria-label', 'Jump to tool section');
+
+    const tabA = document.createElement('button');
+    tabA.type = 'button';
+    tabA.className = 'm-ws-tab active';
+    tabA.setAttribute('role', 'tab');
+    tabA.innerHTML = `<span>${isSign ? 'Sign & Stamps' : 'Settings'}</span>`;
+
+    const tabB = document.createElement('button');
+    tabB.type = 'button';
+    tabB.className = 'm-ws-tab';
+    tabB.setAttribute('role', 'tab');
+    tabB.innerHTML = `<span>${isSign ? 'Document' : 'Preview'}</span><span class="m-ws-dot" aria-hidden="true"></span>`;
+
+    tabsBar.appendChild(tabA);
+    tabsBar.appendChild(tabB);
+    split.parentNode.insertBefore(tabsBar, split);
+
+    // Guarantee both panes are never hidden
+    controlsPane.classList.remove('m-ws-pane-hidden');
+    previewPane.classList.remove('m-ws-pane-hidden');
+
+    const setJumpHighlight = (section) => {
+      tabA.classList.toggle('active', section === 'controls');
+      tabB.classList.toggle('active', section === 'preview');
+      const secBtn = document.querySelector('.m-action-dock .m-dock-secondary');
+      if (isSign && secBtn) {
+        secBtn.textContent = section === 'preview' ? 'Sign Pad' : 'Document';
+      }
+    };
+
+    jumpToMobileSection = (target) => {
+      const wantPreview = target === 'preview' || target === 'document';
+      const el = wantPreview ? previewPane : controlsPane;
+      setJumpHighlight(wantPreview ? 'preview' : 'controls');
+      if (mqMobile.matches && el) {
+        const y = el.getBoundingClientRect().top + window.scrollY - 108;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }
+    };
+
+    tabA.addEventListener('click', () => jumpToMobileSection('controls'));
+    tabB.addEventListener('click', () => jumpToMobileSection('preview'));
+
+    // Light scroll-spy so the sticky jump bar highlights whichever panel is currently in view
+    let ticking = false;
+    const onScrollSpy = () => {
+      if (!mqMobile.matches || !document.body.classList.contains('m-dock-active')) return;
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        const rect = previewPane.getBoundingClientRect();
+        setJumpHighlight(rect.top < window.innerHeight * 0.45 ? 'preview' : 'controls');
+      });
+    };
+    window.addEventListener('scroll', onScrollSpy, { passive: true });
+
+    // After placing any signature or stamp on pdf-sign, gently scroll to the Document canvas
+    if (isSign) {
+      ['placeDrawSigBtn', 'placeTypeSigBtn', 'addDateBtn', 'addCheckBtn', 'addCrossBtn', 'addTextBtn', 'addHighlightBtn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', () => {
+          if (mqMobile.matches) setTimeout(() => jumpToMobileSection('preview'), 80);
+        });
+      });
+      const sigImgInput = document.getElementById('sigImgInput');
+      if (sigImgInput) sigImgInput.addEventListener('change', () => {
+        if (mqMobile.matches) setTimeout(() => jumpToMobileSection('preview'), 220);
+      });
+    }
+  }
+
+  // Sync sticky bottom action dock for tool primary + download buttons
+  const primaryBtn =
+    document.getElementById('processBtn') ||
+    document.getElementById('compressBtn') ||
+    document.getElementById('convertBtn') ||
+    document.getElementById('resizeBtn') ||
+    document.getElementById('cropBtn') ||
+    document.getElementById('saveSignedBtn');
+
+  const downloadWrap =
+    document.getElementById('downloadArea') ||
+    document.getElementById('resultArea');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  if (workspace && primaryBtn) {
+    const dock = ensureDock();
+    let dSec = null;
+    if (toolSlug === 'pdf-sign') {
+      dSec = document.createElement('button');
+      dSec.type = 'button';
+      dSec.className = 'btn m-dock-secondary';
+      dSec.textContent = 'Document';
+      dSec.addEventListener('click', () => {
+        const onPreview = document.querySelector('.m-ws-tabs .m-ws-tab:nth-child(2)')?.classList.contains('active');
+        jumpToMobileSection?.(onPreview ? 'controls' : 'preview');
+      });
+      dock.appendChild(dSec);
+    } else if (resetBtn) {
+      dSec = document.createElement('button');
+      dSec.type = 'button';
+      dSec.className = 'btn m-dock-secondary';
+      dSec.textContent = 'Reset';
+      dSec.addEventListener('click', () => resetBtn.click());
+      dock.appendChild(dSec);
+    }
+
+    const dPrimary = document.createElement('button');
+    dPrimary.type = 'button';
+    dPrimary.className = toolSlug === 'pdf-sign' ? 'btn btn--success' : 'btn btn--primary';
+    dPrimary.addEventListener('click', () => {
+      primaryBtn.click();
+      if (jumpToMobileSection && toolSlug !== 'pdf-sign') {
+        setTimeout(() => {
+          if (primaryBtn.disabled || (downloadWrap && isVisible(downloadWrap))) {
+            jumpToMobileSection('preview');
+          }
+        }, 120);
+      }
+      if (toolSlug === 'image-cropper' && mqMobile.matches) {
+        setTimeout(() => {
+          const res = document.getElementById('resultArea');
+          if (res && isVisible(res)) res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+      }
+    });
+    dock.appendChild(dPrimary);
+
+    let dDownload = null;
+    if (downloadBtn) {
+      dDownload = document.createElement('button');
+      dDownload.type = 'button';
+      dDownload.className = 'btn btn--success';
+      dDownload.style.display = 'none';
+      dDownload.addEventListener('click', () => downloadBtn.click());
+      dock.appendChild(dDownload);
+    }
+
+    const syncDock = () => {
+      const wsOpen = isVisible(workspace);
+      const active = mqMobile.matches && wsOpen;
+      document.body.classList.toggle('m-dock-active', active);
+
+      dPrimary.textContent = cleanLabel(primaryBtn.textContent) || 'Process';
+      dPrimary.disabled = primaryBtn.disabled;
+
+      const dlReady = Boolean(downloadWrap && isVisible(downloadWrap) && downloadBtn);
+      if (dDownload) {
+        dDownload.style.display = dlReady ? '' : 'none';
+        dDownload.textContent = cleanLabel(downloadBtn.textContent) || 'Download';
+        dDownload.className = 'btn btn--success';
+      }
+      // Make primary button compact when Download is also ready
+      dPrimary.classList.toggle('m-dock-secondary', dlReady && toolSlug !== 'pdf-sign');
+
+      const previewTab = document.querySelector('.m-ws-tabs .m-ws-tab:nth-child(2)');
+      if (previewTab && toolSlug !== 'pdf-sign') {
+        previewTab.classList.toggle('has-ready', dlReady);
+      }
+      if (toolSlug === 'pdf-sign' && dSec && previewTab) {
+        dSec.textContent = previewTab.classList.contains('active') ? 'Sign Pad' : 'Document';
+      }
+    };
+
+    new MutationObserver(syncDock).observe(workspace, { attributes: true, attributeFilter: ['style', 'class'] });
+    new MutationObserver(syncDock).observe(primaryBtn, { childList: true, characterData: true, subtree: true, attributes: true });
+    if (downloadWrap) {
+      new MutationObserver(syncDock).observe(downloadWrap, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+    if (downloadBtn) {
+      new MutationObserver(syncDock).observe(downloadBtn, { childList: true, characterData: true, subtree: true });
+    }
+    mqMobile.addEventListener?.('change', syncDock);
+    syncDock();
+  }
+}
+
+/* ============================================================
    INIT
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
@@ -797,6 +1182,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initFAQ();
   initLazyLoad();
   initAds();
+  initMobileShell();
 });
 
 // Expose utilities globally for tool scripts

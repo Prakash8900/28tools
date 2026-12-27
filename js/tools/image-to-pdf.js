@@ -33,8 +33,17 @@
   document.getElementById('pdfImgQ').addEventListener('input', (e) => { document.getElementById('imgQVal').textContent = e.target.value + '%'; });
   document.getElementById('addMoreImgs').addEventListener('click', () => fileInput.click());
 
+  function clearOutput() {
+    window._imgPdf = null;
+    downloadArea.style.display = 'none';
+  }
+
   function renderGrid() {
     sizeInfo.textContent = `${items.length} image(s)`;
+    if (!items.length) {
+      previewBody.innerHTML = `<div class="status-msg status-msg--info">ℹ️ Add one or more images to create a PDF.</div>`;
+      return;
+    }
     previewBody.innerHTML = `<div class="pdf-thumb-grid">${items
       .map(
         (it, i) => `
@@ -70,6 +79,7 @@
     const i = parseInt(b.dataset.i, 10);
     if (b.dataset.act === 'rot') items[i].rot = (items[i].rot + 90) % 360;
     else items.splice(i, 1);
+    clearOutput();
     renderGrid();
   });
 
@@ -83,7 +93,7 @@
         items.push({ file: f, img, url: URL.createObjectURL(f), rot: 0 });
       } catch {}
     }
-    if (items.length) { workspace.style.display = ''; renderGrid(); }
+    if (items.length) { workspace.style.display = ''; clearOutput(); renderGrid(); }
   });
 
   processBtn.addEventListener('click', async () => {
@@ -130,9 +140,18 @@
       const bytes = await doc.save();
       window._imgPdf = new Blob([bytes], { type: 'application/pdf' });
       sizeInfo.textContent = `${items.length} pages · ${ProCore.formatBytes(window._imgPdf.size)}`;
+      previewBody.innerHTML = `
+        <div class="pro-stat-grid">
+          <div class="pro-stat-box"><div class="pro-stat-box__val">${items.length}</div><div class="pro-stat-box__lbl">Pages</div></div>
+          <div class="pro-stat-box"><div class="pro-stat-box__val">${ProCore.formatBytes(window._imgPdf.size)}</div><div class="pro-stat-box__lbl">PDF Size</div></div>
+        </div>
+        <div class="status-msg status-msg--success">✅ PDF created! Click <strong>Download PDF</strong> below.</div>`;
+      downloadBtn.textContent = '⬇️ Download PDF';
+      downloadBtn.className = 'btn btn--success w-full';
       downloadArea.style.display = '';
-      ProCore.toast('PDF created!', 'success');
+      ProCore.toast('PDF created! Ready to download.', 'success');
     } catch (err) {
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">❌ Failed to create PDF: ${ProCore.escapeHtml(err.message)}</div>`;
       ProCore.toast(err.message, 'error');
     } finally {
       processBtn.disabled = false;

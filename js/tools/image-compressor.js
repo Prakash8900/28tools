@@ -64,6 +64,8 @@
     fileListArea.querySelectorAll('[data-i]').forEach((b) => {
       b.addEventListener('click', () => {
         files.splice(parseInt(b.dataset.i, 10), 1);
+        results = [];
+        downloadArea.style.display = 'none';
         renderFileList();
       });
     });
@@ -117,7 +119,7 @@
   }
 
   compressBtn.addEventListener('click', async () => {
-    if (!files.length) return;
+    if (!files.length) return ProCore.toast('Upload at least one image first', 'warning');
     compressBtn.disabled = true;
     compressBtn.innerHTML = '<span class="spinner"></span> Compressing…';
     results = [];
@@ -164,9 +166,11 @@
           )
           .join('')}</div>`;
       downloadBtn.textContent = results.length > 1 ? `⬇️ Download All (${results.length}) as ZIP` : '⬇️ Download Compressed Image';
+      downloadBtn.className = 'btn btn--success w-full';
       downloadArea.style.display = '';
       ProCore.toast(pct > 0 ? `Saved ${pct}% total!` : 'Compressed!', 'success');
     } catch (err) {
+      previewBody.innerHTML = `<div class="status-msg status-msg--error">❌ Compression failed: ${ProCore.escapeHtml(err.message)}</div>`;
       ProCore.toast(err.message, 'error');
     } finally {
       compressBtn.disabled = false;
@@ -189,6 +193,8 @@
   ProCore.bindUpload('uploadZone', 'fileInput', (list) => {
     files = [...files, ...list.filter((f) => f.type.startsWith('image/'))];
     if (files.length) {
+      results = [];
+      downloadArea.style.display = 'none';
       workspace.style.display = '';
       renderFileList();
       sizeInfo.textContent = `${files.length} image(s) queued`;
